@@ -1,0 +1,81 @@
+{
+  "rules": {
+    "rooms": {
+      "$roomCode": {
+        ".read": "$roomCode.matches(/^[0-9]{4}$/)",
+        ".write": "$roomCode.matches(/^[0-9]{4}$/)",
+        ".validate": "newData.hasChildren(['roomCode', 'status']) && newData.child('roomCode').val() === $roomCode",
+        "roomCode": {
+          ".validate": "newData.isString() && newData.val() === $roomCode"
+        },
+        "status": {
+          ".validate": "newData.isString() && (newData.val() === 'lobby' || newData.val() === 'select' || newData.val() === 'countdown' || newData.val() === 'playing' || newData.val() === 'result' || newData.val() === 'podium')"
+        },
+        "currentGameId": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "roundIndex": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 50"
+        },
+        "roundToken": {
+          ".validate": "newData.isNumber() && newData.val() >= 1"
+        },
+        "roundKey": {
+          ".validate": "newData.isString() && newData.val().length <= 80"
+        },
+        "roundStartTime": {
+          ".validate": "newData.isNumber()"
+        },
+        "roundEndTime": {
+          ".validate": "newData.isNumber()"
+        },
+        "countdownValue": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10"
+        },
+        "cluesRevealed": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5"
+        },
+        "teams": {
+          "$teamIdx": {
+            ".validate": "newData.hasChildren(['id', 'name', 'color', 'score'])",
+            "id": { ".validate": "newData.isString() && newData.val().length <= 32" },
+            "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20" },
+            "color": { ".validate": "newData.isString() && newData.val().length <= 20" },
+            "score": { ".validate": "newData.isNumber() && newData.val() >= 0" }
+          }
+        },
+        "players": {
+          "$playerId": {
+            ".validate": "newData.hasChildren(['id', 'teamId', 'teamName']) && newData.child('id').val() === $playerId",
+            "id": { ".validate": "newData.isString() && newData.val().length <= 48" },
+            "teamId": { ".validate": "newData.isString() && newData.val().length <= 32" },
+            "teamName": { ".validate": "newData.isString() && newData.val().length <= 20" },
+            "connected": { ".validate": "newData.isBoolean()" },
+            "joinedAt": { ".validate": "newData.isNumber()" },
+            "lastSeenAt": { ".validate": "newData.isNumber()" },
+            "isVirtual": { ".validate": "newData.isBoolean()" },
+            "reassignedFrom": { ".validate": "newData.isString()" },
+            "updatedAt": { ".validate": "newData.isNumber()" },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "answers": {
+          "$roundKey": {
+            "$playerId": {
+              ".validate": "newData.hasChildren(['teamId'])",
+              "teamId": { ".validate": "newData.isString() && newData.val().length <= 32" },
+              "points": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000" },
+              "count": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2000" },
+              "value": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000" },
+              "choice": { ".validate": "newData.isString() || newData.isNumber()" },
+              "isCorrect": { ".validate": "newData.isBoolean()" },
+              "updatedAt": { ".validate": "newData.isNumber()" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

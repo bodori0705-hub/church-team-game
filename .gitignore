@@ -1,0 +1,19 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+build/
+.vercel/
+.netlify/
+
+# Environment & local secrets
+.env
+.env.local
+.env.*.local
+firebase-private-*.json
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
