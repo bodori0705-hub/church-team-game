@@ -4,6 +4,7 @@ import { getQuestionItem } from '../data/questions.js';
 import { stageAudio } from '../services/audio.js';
 import { buildRoundKey, countActivePlayers } from '../services/syncEngine.js';
 import { generateQrSvg } from '../utils/qr.js';
+import { renderVisualPunSvg } from '../utils/visualPunSvg.js';
 import {
   TEAM_PALETTE,
   computeRoundTeamResults,
@@ -414,7 +415,7 @@ export class HostController {
         const rand = Math.random();
         let payload = { teamId: p.teamId, points: 50, isCorrect: true };
 
-        if (['choice', 'emoji-choice', 'clue-choice', 'order'].includes(game.inputType)) {
+        if (['choice', 'emoji-choice', 'clue-choice', 'order', 'visual-pun'].includes(game.inputType)) {
           const ok = rand < 0.72;
           payload = {
             teamId: p.teamId,
@@ -614,7 +615,7 @@ export class HostController {
         : GAMES.filter((g) => g.category === this.selectedCategory);
 
     const catTabs = [
-      { id: 'all', label: '전체 30종', color: 'purple' },
+      { id: 'all', label: '전체 32종', color: 'purple' },
       ...GAME_CATEGORIES,
     ]
       .map(
@@ -630,7 +631,7 @@ export class HostController {
           <button class="game-card ${isSel ? 'selected' : ''}" data-game-id="${g.id}">
             <div class="game-card-top">
               <span class="game-icon">${g.icon}</span>
-              <span class="badge ${g.category === 'emoji-quiz' ? 'gold' : g.category === 'motion-reflex' ? 'lime' : 'purple'}">
+              <span class="badge ${g.category === 'emoji-quiz' ? 'gold' : g.category === 'motion-reflex' ? 'lime' : g.category === 'visual-pun' ? 'coral' : 'purple'}">
                 #${g.number} · ${g.badgeText}
               </span>
             </div>
@@ -647,9 +648,9 @@ export class HostController {
       <section class="neon-card purple-border" style="padding:22px; display:flex; flex-direction:column; gap:16px;">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
           <div>
-            <h2 style="margin:0; font-size:1.45rem;">🎮 30종 게임 선택 스테이지</h2>
+            <h2 style="margin:0; font-size:1.45rem;">🎮 32종 게임 선택 스테이지</h2>
             <p style="margin:4px 0 0; font-size:0.86rem; color:var(--text-dim);">
-              이모티콘 성경 인물 퀴즈(#16)와 이모티콘 CCM 제목 퀴즈(#17)가 완전히 분리되어 있으며, 문제형 게임은 각 10문제(하5·중4·상1)로 구성됩니다.
+              이모티콘 퀴즈(#16·#17)와 그림연상 성경 퀴즈(#31·#32)까지 총 32종 게임, 문제형 게임은 각 10문제(하5·중4·상1)로 구성됩니다.
             </p>
           </div>
           <div class="badge gold" style="font-size:0.92rem;">
@@ -702,7 +703,19 @@ export class HostController {
 
     let contentHtml = '';
 
-    if (game.id === 'emoji-people' || game.id === 'emoji-ccm') {
+    if (game.inputType === 'visual-pun' && q) {
+      contentHtml = `
+        <div style="display:flex; flex-direction:column; align-items:center; gap:14px;">
+          ${renderVisualPunSvg(q.visualId)}
+          <div style="width:100%; max-width:740px; padding:14px 20px; border-radius:14px; background:rgba(251,113,133,0.16); border:1.5px solid rgba(251,113,133,0.55); text-align:center;">
+            <h2 style="margin:0; font-size:clamp(1.2rem, 2.3vw, 1.75rem); color:#ffe4e6;">${q.prompt}</h2>
+          </div>
+        </div>
+        <div class="stage-options-grid">
+          ${q.options.map((opt, idx) => `<div class="stage-option"><span class="badge coral">${idx + 1}</span> ${opt}</div>`).join('')}
+        </div>
+      `;
+    } else if (game.id === 'emoji-people' || game.id === 'emoji-ccm') {
       const label = game.id === 'emoji-people' ? '성경 인물 전용 퀴즈' : 'CCM 찬양 제목 전용 퀴즈';
       contentHtml = `
         <div class="badge gold" style="align-self:center;">${label}</div>
@@ -953,7 +966,7 @@ export class HostController {
       <div class="host-control-bar">
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
           <button class="btn btn-ghost btn-sm" id="nav-lobby">대기실</button>
-          <button class="btn btn-ghost btn-sm" id="nav-games">30종 게임</button>
+          <button class="btn btn-ghost btn-sm" id="nav-games">32종 게임</button>
           <button class="btn btn-ghost btn-sm" id="nav-awards">최종 시상식</button>
         </div>
 

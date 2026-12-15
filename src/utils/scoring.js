@@ -204,7 +204,7 @@ export function computeRoundTeamResults({ game, teams, players, answers, submiss
     const correctCount = teamSubs.filter((s) => s.isCorrect).length;
 
     let detailText = `참여 ${participantCount}명 평균 +${roundAvgScore}점 (접속 ${connectedMembers}명)`;
-    if (['choice', 'ox', 'emoji-choice', 'order', 'clue-choice'].includes(game.inputType)) {
+    if (['choice', 'ox', 'emoji-choice', 'order', 'clue-choice', 'visual-pun'].includes(game.inputType)) {
       detailText = `정답 ${correctCount} / 참여 ${participantCount}명 · 팀 평균 +${roundAvgScore}점`;
     }
 

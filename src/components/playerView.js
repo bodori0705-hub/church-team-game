@@ -567,7 +567,7 @@ export class PlayerController {
   _renderPlayingControls(game, roundIndex) {
     const q = getQuestionItem(game.id, roundIndex);
 
-    if (['choice', 'emoji-choice', 'clue-choice'].includes(game.inputType) && q) {
+    if (['choice', 'emoji-choice', 'clue-choice', 'visual-pun'].includes(game.inputType) && q) {
       const done = this.submittedAnswer !== null;
       return `
         <div>
