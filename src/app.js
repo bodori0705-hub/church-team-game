@@ -2,11 +2,20 @@ import { HostController } from './components/hostView.js';
 import { PlayerController, isKakaoTalkInApp } from './components/playerView.js';
 import { RoomSyncClient } from './services/syncEngine.js';
 
+const APP_VERSION = 'v30.2';
 const appRoot = document.getElementById('app');
 const toastContainer = document.getElementById('toast-container');
 
 let activeSync = null;
 let activeController = null;
+let deferredInstallPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const installBtn = document.getElementById('btn-install-pwa');
+  if (installBtn) installBtn.classList.remove('hidden');
+});
 
 function showToast(message) {
   if (!toastContainer) return;
@@ -176,12 +185,24 @@ function renderLanding(prefillRoom = '') {
         <div style="font-size:0.9rem; color:var(--text-dim);">
           ✅ 404 방지 상대 경로 정적 웹 · ✅ 팀 인원수 보정 평균 점수 · ✅ 이모티콘 인물/CCM 완전 분리
         </div>
-        <div style="font-size:0.84rem; color:var(--text-muted);">
-          단축키 안내: 진행자 화면에서 <strong>Space</strong> 키로 다음 단계 전환
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+          <button id="btn-install-pwa" class="btn btn-gold btn-sm ${deferredInstallPrompt ? '' : 'hidden'}">📲 홈 화면에 추가</button>
+          <span class="badge purple">${APP_VERSION}</span>
+          <span style="font-size:0.84rem; color:var(--text-muted);">
+            <strong>Space</strong> 키 진행 · 아이폰은 공유(□↑) → <strong>홈 화면에 추가</strong>
+          </span>
         </div>
       </section>
     </div>
   `;
+
+  document.getElementById('btn-install-pwa')?.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    document.getElementById('btn-install-pwa')?.classList.add('hidden');
+  });
 
   document.getElementById('btn-start-host')?.addEventListener('click', () => {
     const code = (document.getElementById('host-room-input')?.value || defaultNewCode).trim();
@@ -198,7 +219,28 @@ function renderLanding(prefillRoom = '') {
   });
 }
 
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let reloaded = false;
+
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !reloaded) {
+      reloaded = true;
+      window.location.reload();
+    }
+  });
+
+  navigator.serviceWorker
+    .register('./sw.js?v=30.2', { updateViaCache: 'none' })
+    .then((reg) => {
+      reg.update().catch(() => {});
+    })
+    .catch(() => {});
+}
+
 function bootstrap() {
+  registerServiceWorker();
   const params = new URLSearchParams(window.location.search);
   const room = params.get('room');
   const join = params.get('join');
