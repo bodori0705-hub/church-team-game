@@ -1,8 +1,8 @@
 /**
- * 총 17종 교회 단체 게임 카탈로그
- * - 카테고리 1: 성경 퀴즈 & 말씀 게임 (5종)
- * - 카테고리 2: 폰 흔들기 & 순발력 게임 (5종)
- * - 카테고리 3: 온 교회 협동 & 피날레 (5종)
+ * 총 30종 교회 단체 게임 카탈로그
+ * - 카테고리 1: 성경 퀴즈 & 말씀 게임 (11종)
+ * - 카테고리 2: 폰 흔들기 & 순발력 게임 (8종)
+ * - 카테고리 3: 온 교회 협동 & 피날레 (9종)
  * - 카테고리 4: 분리된 이모티콘 퀴즈 (2종 - 성경 인물 / CCM 제목 완전 분리)
  */
 
@@ -10,21 +10,21 @@ export const GAME_CATEGORIES = [
   {
     id: 'bible-quiz',
     label: '성경 퀴즈 & 말씀 게임',
-    badge: '5종',
+    badge: '11종',
     color: 'purple',
     description: '교리 논쟁 없이 성경에 기록된 사실 중심으로 온 교회가 함께 푸는 말씀 게임',
   },
   {
     id: 'motion-reflex',
     label: '폰 흔들기 & 순발력 게임',
-    badge: '5종',
+    badge: '8종',
     color: 'lime',
     description: '가속도 센서 흔들기와 터치 보조 버튼을 함께 지원하는 신나는 액션 게임',
   },
   {
     id: 'coop-finale',
     label: '온 교회 협동 & 피날레',
-    badge: '5종',
+    badge: '9종',
     color: 'coral',
     description: '최대 100명 성도가 한마음으로 도전하는 협동 미션과 대망의 골든벨',
   },
@@ -39,7 +39,7 @@ export const GAME_CATEGORIES = [
 
 export const GAMES = [
   // =========================================================
-  // 1. 성경 퀴즈 & 말씀 게임 5종
+  // 1. 성경 퀴즈 & 말씀 게임 (11종)
   // =========================================================
   {
     id: 'who-is-it',
@@ -50,10 +50,10 @@ export const GAMES = [
     inputType: 'choice',
     icon: '🙋',
     durationSec: 20,
-    totalItems: 3,
+    totalItems: 10,
     description: '성경 기록 속 단서를 보고 해당 인물을 4지선다로 빠르게 터치해 맞히는 게임입니다.',
     guide: '예배당 스크린에 나오는 힌트를 보고 정답 인물을 터치하세요!',
-    badgeText: '객관식 터치',
+    badgeText: '10문제 · 객관식',
   },
   {
     id: 'bible-ox',
@@ -64,10 +64,10 @@ export const GAMES = [
     inputType: 'ox',
     icon: '⭕',
     durationSec: 15,
-    totalItems: 4,
+    totalItems: 10,
     description: '성경에 실제로 기록된 내용이면 O, 다르면 X! 누구나 직관적으로 참여하는 스피드 OX 게임입니다.',
     guide: '어린아이부터 어르신까지 O 또는 X 큰 버튼을 터치하세요!',
-    badgeText: 'O/X 터치',
+    badgeText: '10문제 · O/X',
   },
   {
     id: 'verse-blank',
@@ -78,10 +78,10 @@ export const GAMES = [
     inputType: 'choice',
     icon: '📖',
     durationSec: 20,
-    totalItems: 3,
+    totalItems: 10,
     description: '익숙한 성경 말씀의 빈칸에 들어갈 정확한 단어를 보기에서 고르는 말씀 퀴즈입니다.',
     guide: '화면의 성경 구절 빈칸에 알맞은 단어를 터치해 채우세요!',
-    badgeText: '보기 터치',
+    badgeText: '10문제 · 빈칸',
   },
   {
     id: 'books-order',
@@ -92,10 +92,10 @@ export const GAMES = [
     inputType: 'order',
     icon: '📚',
     durationSec: 25,
-    totalItems: 3,
+    totalItems: 10,
     description: '화면에 제시된 4권의 성경을 앞권부터 순서대로 터치해 배열하는 말씀 순서 게임입니다.',
     guide: '앞에 나오는 성경책부터 1 → 2 → 3 → 4 순서대로 터치하세요!',
-    badgeText: '순서 터치',
+    badgeText: '10문제 · 순서',
   },
   {
     id: 'number-sniper',
@@ -106,14 +106,14 @@ export const GAMES = [
     inputType: 'choice',
     icon: '🎯',
     durationSec: 18,
-    totalItems: 3,
+    totalItems: 10,
     description: '오병이어의 물고기 수, 노아 방주의 일수 등 성경 속 정확한 숫자를 맞히는 스나이퍼 퀴즈입니다.',
     guide: '질문에 해당하는 성경 속 정확한 숫자를 빠르게 조준해 터치하세요!',
-    badgeText: '숫자 터치',
+    badgeText: '10문제 · 숫자',
   },
 
   // =========================================================
-  // 2. 폰 흔들기 & 순발력 게임 5종
+  // 2. 폰 흔들기 & 순발력 게임 (8종 중 기존 5종)
   // =========================================================
   {
     id: 'manna-harvest',
@@ -166,9 +166,9 @@ export const GAMES = [
     inputType: 'reflex',
     icon: '✨',
     durationSec: 18,
-    totalItems: 4,
-    description: '화면에 빛 아이콘(✨/☀️)이 반짝일 때만 가장 빠르게 터치하세요! 어둠/함정 아이콘을 누르면 감점됩니다.',
-    guide: '빛 아이콘이 떴을 때만 빛의 속도로 터치! 함정은 피하세요!',
+    totalItems: 1,
+    description: '화면에 빛 아이콘(✨)이 반짝일 때만 가장 빠르게 터치하세요! 어둠(🌑) 아이콘을 누르면 감점됩니다.',
+    guide: '빛 아이콘이 떴을 때만 빛의 속도로 터치! 어둠은 피하세요!',
     badgeText: '아이콘 반응 터치',
   },
   {
@@ -187,7 +187,7 @@ export const GAMES = [
   },
 
   // =========================================================
-  // 3. 온 교회 협동 & 피날레 5종
+  // 3. 온 교회 협동 & 피날레 (9종 중 기존 5종)
   // =========================================================
   {
     id: 'team-average-match',
@@ -198,10 +198,10 @@ export const GAMES = [
     inputType: 'number-pick',
     icon: '🤝',
     durationSec: 20,
-    totalItems: 2,
+    totalItems: 10,
     description: '제시된 목표 숫자에 우리 팀 전체 평균값이 가장 가깝게 들어가도록 각자 눈치껏 숫자를 선택하는 협동 게임입니다.',
     guide: '팀 목표 숫자에 우리 팀 평균이 딱 맞도록 1~100 중 숫자를 고르세요!',
-    badgeText: '평균 협동',
+    badgeText: '10문제 · 평균 협동',
   },
   {
     id: 'noah-ark-boarding',
@@ -240,10 +240,10 @@ export const GAMES = [
     inputType: 'clue-choice',
     icon: '🗺️',
     durationSec: 22,
-    totalItems: 3,
+    totalItems: 10,
     description: '시간이 지나며 1단계 → 2단계 → 3단계 단서가 차례로 열립니다. 더 적은 힌트만 보고 맞힐수록 높은 점수를 얻습니다.',
     guide: '순차적으로 열리는 힌트를 보고 정답 장소를 빠르게 터치하세요!',
-    badgeText: '단서 퀴즈',
+    badgeText: '10문제 · 단서',
   },
   {
     id: 'golden-bell-finale',
@@ -254,10 +254,10 @@ export const GAMES = [
     inputType: 'choice',
     icon: '🏆',
     durationSec: 20,
-    totalItems: 5,
-    description: '성경 인물·말씀·사건을 총망라한 5문제 파이널 골든벨! 마지막 역전 보너스로 최종 우승팀을 가립니다.',
-    guide: '최종 5연속 골든벨 문제! 끝까지 집중해서 팀의 우승을 이끄세요!',
-    badgeText: '피날레 5문제',
+    totalItems: 10,
+    description: '성경 인물·말씀·사건을 총망라한 10문제 파이널 골든벨! 마지막 역전 보너스로 최종 우승팀을 가립니다.',
+    guide: '최종 10연속 골든벨 문제! 끝까지 집중해서 팀의 우승을 이끄세요!',
+    badgeText: '10문제 · 피날레',
   },
 
   // =========================================================
@@ -272,10 +272,10 @@ export const GAMES = [
     inputType: 'emoji-choice',
     icon: '🧩',
     durationSec: 20,
-    totalItems: 4,
+    totalItems: 10,
     description: '[인물 전용] 이모티콘 조합이 가리키는 성경 인물을 맞혀보세요! (모세, 노아, 다윗, 다니엘, 요나, 삭개오 등)',
     guide: '이모티콘 힌트가 표현하는 성경 속 인물을 보기에서 터치하세요!',
-    badgeText: '성경 인물 전용',
+    badgeText: '10문제 · 인물 전용',
   },
   {
     id: 'emoji-ccm',
@@ -286,10 +286,196 @@ export const GAMES = [
     inputType: 'emoji-choice',
     icon: '🎵',
     durationSec: 20,
-    totalItems: 4,
+    totalItems: 10,
     description: '[찬양 전용] 이모티콘이 들려주는 은혜로운 CCM 찬양 제목을 맞혀보세요! (여호와는 나의 목자시니, 하나님의 은혜 등)',
     guide: '이모티콘이 표현하는 찬양(CCM) 제목을 보기에서 터치하세요!',
-    badgeText: 'CCM 찬양 전용',
+    badgeText: '10문제 · CCM 전용',
+  },
+
+  // =========================================================
+  // 5. 추가 13종 게임 (#18 ~ #30)
+  // =========================================================
+  {
+    id: 'parables-quiz',
+    number: 18,
+    category: 'bible-quiz',
+    title: '예수님의 비유 퀴즈',
+    shortTitle: '예수님 비유 퀴즈',
+    inputType: 'choice',
+    icon: '🌱',
+    durationSec: 20,
+    totalItems: 10,
+    description: '선한 사마리아인, 돌아온 탕자, 겨자씨 등 예수님이 들려주신 비유 속 핵심 이야기를 맞히는 퀴즈입니다.',
+    guide: '예수님의 비유에 등장하는 인물과 사건을 보기에서 터치하세요!',
+    badgeText: '10문제 · 비유',
+  },
+  {
+    id: 'old-new-pair',
+    number: 19,
+    category: 'bible-quiz',
+    title: '구약·신약 짝꿍 찾기',
+    shortTitle: '성경 짝꿍 찾기',
+    inputType: 'choice',
+    icon: '🔗',
+    durationSec: 20,
+    totalItems: 10,
+    description: '성경 속 인물과 짝을 이루는 동역자, 가족, 사건을 정확하게 연결하는 짝꿍 퀴즈입니다.',
+    guide: '질문 속 인물·사건과 성경에서 짝을 이루는 대상을 터치하세요!',
+    badgeText: '10문제 · 짝꿍',
+  },
+  {
+    id: 'miracles-quiz',
+    number: 20,
+    category: 'bible-quiz',
+    title: '성경 속 기적 탐험대',
+    shortTitle: '성경 기적 퀴즈',
+    inputType: 'choice',
+    icon: '⚡',
+    durationSec: 20,
+    totalItems: 10,
+    description: '홍해의 기적부터 가나 혼인잔치, 나사로를 살리신 사건까지 성경에 기록된 놀라운 기적들을 맞혀봅니다.',
+    guide: '성경 속 기적의 현장을 떠올리며 알맞은 정답을 터치하세요!',
+    badgeText: '10문제 · 기적',
+  },
+  {
+    id: 'proverbs-wisdom',
+    number: 21,
+    category: 'bible-quiz',
+    title: '잠언 지혜 말씀 채우기',
+    shortTitle: '잠언 지혜 말씀',
+    inputType: 'choice',
+    icon: '🦉',
+    durationSec: 20,
+    totalItems: 10,
+    description: '잠언과 전도서에 담긴 삶과 지혜의 말씀 구절을 보고 알맞은 단어를 채우는 말씀 퀴즈입니다.',
+    guide: '지혜의 말씀 빈칸에 들어갈 정확한 단어를 터치하세요!',
+    badgeText: '10문제 · 지혜서',
+  },
+  {
+    id: 'animals-in-bible',
+    number: 22,
+    category: 'bible-quiz',
+    title: '성경 속 동물 백과사전',
+    shortTitle: '성경 동물 퀴즈',
+    inputType: 'choice',
+    icon: '🕊️',
+    durationSec: 18,
+    totalItems: 10,
+    description: '노아의 비둘기, 엘리야의 까마귀, 발람의 나귀 등 성경 장면에 등장하는 특별한 동물들을 맞혀봅니다.',
+    guide: '성경 이야기에 등장한 동물이 무엇인지 터치하세요!',
+    badgeText: '10문제 · 동물',
+  },
+  {
+    id: 'women-of-faith',
+    number: 23,
+    category: 'bible-quiz',
+    title: '성경 속 믿음의 여인들',
+    shortTitle: '믿음의 여인 퀴즈',
+    inputType: 'choice',
+    icon: '👑',
+    durationSec: 20,
+    totalItems: 10,
+    description: '에스더, 룻, 한나, 드보라, 마리아 등 성경에 기록된 믿음의 여인들에 관한 사실 퀴즈입니다.',
+    guide: '성경 속 믿음의 여인에 해당하는 인물을 골라 터치하세요!',
+    badgeText: '10문제 · 인물',
+  },
+  {
+    id: 'gideon-torch',
+    number: 24,
+    category: 'motion-reflex',
+    title: '기드온의 300용사: 횃불 흔들기',
+    shortTitle: '기드온 횃불 배틀',
+    inputType: 'shake',
+    icon: '🔥',
+    durationSec: 15,
+    totalItems: 1,
+    description: '항아리를 깨고 횃불을 높이 들듯 스마트폰을 힘차게 흔들어 팀의 횃불 화력을 끌어올리는 액션 배틀입니다.',
+    guide: '폰을 힘차게 흔들거나 횃불 버튼을 연타해 우리 팀 횃불을 밝히세요!',
+    badgeText: '흔들기 + 터치 보조',
+  },
+  {
+    id: 'elijah-rain',
+    number: 25,
+    category: 'motion-reflex',
+    title: '갈멜산의 단비: 빗방울 터치',
+    shortTitle: '은혜의 단비 터치',
+    inputType: 'reflex',
+    icon: '💧',
+    durationSec: 18,
+    totalItems: 1,
+    description: '가뭄 끝에 내리는 맑은 빗방울(💧)만 빠르게 터치해 모으세요! 가시덤불(🌵)을 누르면 감점됩니다.',
+    guide: '파란 빗방울(💧)이 뜰 때만 재빨리 터치! 가시(🌵)는 피하세요!',
+    badgeText: '아이콘 반응 터치',
+  },
+  {
+    id: 'pentecost-wind',
+    number: 26,
+    category: 'motion-reflex',
+    title: '찬양의 박수: 리듬 타이밍',
+    shortTitle: '찬양 리듬 타이밍',
+    inputType: 'timing',
+    icon: '👏',
+    durationSec: 18,
+    totalItems: 3,
+    description: '움직이는 박자 바가 중앙 골든 박수 구역에 정확히 들어왔을 때 맞춰 터치하는 리듬감 챌린지입니다.',
+    guide: '움직이는 표시가 중앙 박수 존(Zone)에 올 때 딱 맞춰 터치하세요!',
+    badgeText: '타이밍 터치',
+  },
+  {
+    id: 'bread-fish-share',
+    number: 27,
+    category: 'coop-finale',
+    title: '오병이어 나눔 러시',
+    shortTitle: '오병이어 빠른 터치',
+    inputType: 'tap-rush',
+    icon: '🥖',
+    durationSec: 15,
+    totalItems: 1,
+    description: '보리떡과 물고기 바구니가 가득 차도록 제한 시간 동안 화면 버튼을 신나게 연타해 나누어 주는 협동 러시입니다.',
+    guide: '떡과 물고기 나눔 버튼을 최대한 빠르게 연타해 바구니를 채우세요!',
+    badgeText: '빠른 터치',
+  },
+  {
+    id: 'faith-race',
+    number: 28,
+    category: 'coop-finale',
+    title: '믿음의 경주: 100인 계주',
+    shortTitle: '100인 믿음 계주',
+    inputType: 'shake',
+    icon: '🏃',
+    durationSec: 15,
+    totalItems: 1,
+    description: '“푯대를 향하여 달려가노라” 말씀처럼 온 팀원이 함께 폰을 흔들어 결승선 게이지를 돌파하는 릴레이 경주입니다.',
+    guide: '결승선을 향해 폰을 흔들거나 달리기 버튼을 힘껏 연타하세요!',
+    badgeText: '팀 협동 흔들기',
+  },
+  {
+    id: 'church-history-ox',
+    number: 29,
+    category: 'coop-finale',
+    title: '성경 지명·사건 스피드 OX',
+    shortTitle: '지명·사건 OX 2탄',
+    inputType: 'ox',
+    icon: '🧭',
+    durationSec: 15,
+    totalItems: 10,
+    description: '성경에 기록된 지명과 역사적 사건이 사실이면 O, 다르면 X! 세대를 불문하고 빠르게 맞히는 스피드 OX 2탄입니다.',
+    guide: '성경에 기록된 사실이면 O, 아니면 X 버튼을 빠르게 터치하세요!',
+    badgeText: '10문제 · O/X',
+  },
+  {
+    id: 'ccm-lyrics-blank',
+    number: 30,
+    category: 'coop-finale',
+    title: 'CCM 가사 빈칸 채우기',
+    shortTitle: 'CCM 가사 퀴즈',
+    inputType: 'choice',
+    icon: '🎤',
+    durationSec: 20,
+    totalItems: 10,
+    description: '온 교회가 즐겨 부르는 찬양(CCM)의 핵심 가사 빈칸을 맞히며 함께 은혜를 나누는 찬양 퀴즈입니다.',
+    guide: '노래 가사를 흥얼거리며 빈칸에 들어갈 정확한 가사를 터치하세요!',
+    badgeText: '10문제 · CCM 가사',
   },
 ];
 

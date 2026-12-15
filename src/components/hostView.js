@@ -614,7 +614,7 @@ export class HostController {
         : GAMES.filter((g) => g.category === this.selectedCategory);
 
     const catTabs = [
-      { id: 'all', label: '전체 17종', color: 'purple' },
+      { id: 'all', label: '전체 30종', color: 'purple' },
       ...GAME_CATEGORIES,
     ]
       .map(
@@ -647,9 +647,9 @@ export class HostController {
       <section class="neon-card purple-border" style="padding:22px; display:flex; flex-direction:column; gap:16px;">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
           <div>
-            <h2 style="margin:0; font-size:1.45rem;">🎮 17종 게임 선택 스테이지</h2>
+            <h2 style="margin:0; font-size:1.45rem;">🎮 30종 게임 선택 스테이지</h2>
             <p style="margin:4px 0 0; font-size:0.86rem; color:var(--text-dim);">
-              이모티콘 성경 인물 퀴즈(#16)와 이모티콘 CCM 제목 퀴즈(#17)가 완전히 분리되어 있습니다.
+              이모티콘 성경 인물 퀴즈(#16)와 이모티콘 CCM 제목 퀴즈(#17)가 완전히 분리되어 있으며, 문제형 게임은 각 10문제(하5·중4·상1)로 구성됩니다.
             </p>
           </div>
           <div class="badge gold" style="font-size:0.92rem;">
@@ -663,12 +663,22 @@ export class HostController {
     `;
   }
 
+  _difficultyBadge(q) {
+    if (!q || !q.difficulty) return '';
+    const color = q.difficulty === '상' ? 'coral' : q.difficulty === '중' ? 'gold' : 'lime';
+    return `<span class="badge ${color}">난이도 ${q.difficulty}</span>`;
+  }
+
   _renderCountdown() {
     const game = getGameById(this.state.currentGameId);
+    const q = getQuestionItem(game.id, this.state.roundIndex);
     const val = this.state.countdownValue || 3;
     return `
       <section class="neon-card purple-border stage-center" style="min-height:480px;">
-        <span class="badge lime" style="font-size:1rem;">${game.icon} ${game.title} (${(this.state.roundIndex || 0) + 1}/${game.totalItems})</span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+          <span class="badge lime" style="font-size:1rem;">${game.icon} ${game.title} (${(this.state.roundIndex || 0) + 1}/${game.totalItems})</span>
+          ${this._difficultyBadge(q)}
+        </div>
         <div class="countdown-number">${val}</div>
         <p style="font-size:1.25rem; color:var(--text-muted); max-width:640px; margin:0;">
           ${game.guide}
@@ -702,7 +712,7 @@ export class HostController {
           ${q.options.map((opt, idx) => `<div class="stage-option"><span class="badge purple">${idx + 1}</span> ${opt}</div>`).join('')}
         </div>
       `;
-    } else if (game.id === 'bible-ox') {
+    } else if (game.inputType === 'ox') {
       contentHtml = `
         <h2 class="stage-prompt" style="text-align:center;">${q.prompt}</h2>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:18px; max-width:560px; width:100%; margin:8px auto 0;">
@@ -764,7 +774,10 @@ export class HostController {
     return `
       <section class="neon-card purple-border stage-question-box">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
-          <span class="badge purple">${game.icon} ${game.title} (${(this.state.roundIndex || 0) + 1}/${game.totalItems})</span>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="badge purple">${game.icon} ${game.title} (${(this.state.roundIndex || 0) + 1}/${game.totalItems})</span>
+            ${this._difficultyBadge(q)}
+          </div>
           <div style="display:flex; gap:10px; align-items:center;">
             <span class="badge lime">응답 ${subCount} / ${playerCount}명</span>
             <span class="badge gold" id="host-timer-sec" style="font-size:1.05rem;">${remSec}초</span>
@@ -940,7 +953,7 @@ export class HostController {
       <div class="host-control-bar">
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
           <button class="btn btn-ghost btn-sm" id="nav-lobby">대기실</button>
-          <button class="btn btn-ghost btn-sm" id="nav-games">17종 게임</button>
+          <button class="btn btn-ghost btn-sm" id="nav-games">30종 게임</button>
           <button class="btn btn-ghost btn-sm" id="nav-awards">최종 시상식</button>
         </div>
 

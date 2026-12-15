@@ -225,14 +225,17 @@ export class PlayerController {
   _renderReflexCellsOnly() {
     const cells = this.rootEl.querySelectorAll('.reflex-cell');
     if (!cells.length) return;
+    const isRain = this.state?.currentGameId === 'elijah-rain';
+    const targetEmoji = isRain ? '💧' : '✨';
+    const decoyEmoji = isRain ? '🌵' : '🌑';
     cells.forEach((cell, idx) => {
       cell.classList.remove('is-light', 'is-decoy');
       if (idx === this.reflexLightIdx) {
         cell.classList.add('is-light');
-        cell.textContent = '✨';
+        cell.textContent = targetEmoji;
       } else if (idx === this.reflexDecoyIdx) {
         cell.classList.add('is-decoy');
-        cell.textContent = '🌑';
+        cell.textContent = decoyEmoji;
       } else {
         cell.textContent = '·';
       }
@@ -309,11 +312,14 @@ export class PlayerController {
     const cntEl = this.rootEl.querySelector('#player-shake-count');
     if (cntEl) cntEl.textContent = `${this.shakeCount}`;
 
-    if (game.id === 'noah-ark-boarding') {
-      const animals = ['🦁🦁 사자 쌍', '🐘🐘 코끼리 쌍', '🕊️🕊️ 비둘기 쌍', '🐑🐑 양 쌍', '🦒🦒 기린 쌍'];
-      this.arkAnimalIndex = (this.arkAnimalIndex + 1) % animals.length;
+    if (game.inputType === 'tap-rush') {
+      const items =
+        game.id === 'bread-fish-share'
+          ? ['🥖 보리떡 나눔!', '🐟 물고기 나눔!', '🧺 가득 찬 바구니!', '🙌 모두 배불리!']
+          : ['🦁🦁 사자 쌍', '🐘🐘 코끼리 쌍', '🕊️🕊️ 비둘기 쌍', '🐑🐑 양 쌍', '🦒🦒 기린 쌍'];
+      this.arkAnimalIndex = (this.arkAnimalIndex + 1) % items.length;
       const animalEl = this.rootEl.querySelector('#ark-animal-label');
-      if (animalEl) animalEl.textContent = animals[this.arkAnimalIndex];
+      if (animalEl) animalEl.textContent = items[this.arkAnimalIndex];
     }
 
     if (!this._syncDebounce) {
@@ -552,6 +558,12 @@ export class PlayerController {
     });
   }
 
+  _difficultyBadge(q) {
+    if (!q || !q.difficulty) return '';
+    const color = q.difficulty === '상' ? 'coral' : q.difficulty === '중' ? 'gold' : 'lime';
+    return `<span class="badge ${color}">난이도 ${q.difficulty}</span>`;
+  }
+
   _renderPlayingControls(game, roundIndex) {
     const q = getQuestionItem(game.id, roundIndex);
 
@@ -559,7 +571,10 @@ export class PlayerController {
       const done = this.submittedAnswer !== null;
       return `
         <div>
-          <span class="badge purple">${game.icon} ${game.shortTitle}</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <span class="badge purple">${game.icon} ${game.shortTitle} (${roundIndex + 1}/${game.totalItems})</span>
+            ${this._difficultyBadge(q)}
+          </div>
           <h2 style="margin:10px 0 4px; font-size:1.2rem;">${done ? '제출 완료! 스크린을 확인하세요' : game.guide}</h2>
           ${q.emojis ? `<div style="font-size:2.3rem; text-align:center; padding:8px 0;">${q.emojis}</div>` : ''}
         </div>
@@ -582,7 +597,10 @@ export class PlayerController {
       const done = this.submittedAnswer !== null;
       return `
         <div>
-          <span class="badge lime">⭕ 성경 사실 OX</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <span class="badge lime">${game.icon} ${game.shortTitle} (${roundIndex + 1}/${game.totalItems})</span>
+            ${this._difficultyBadge(q)}
+          </div>
           <h2 style="margin:10px 0 4px; font-size:1.18rem;">${done ? `선택 완료: ${this.submittedAnswer}` : q.prompt}</h2>
         </div>
         <div class="ox-grid">
@@ -603,7 +621,10 @@ export class PlayerController {
       const done = this.submittedAnswer !== null;
       return `
         <div>
-          <span class="badge purple">📚 순서대로 1→2→3→4 터치</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <span class="badge purple">📚 순서대로 1→2→3→4 터치 (${roundIndex + 1}/${game.totalItems})</span>
+            ${this._difficultyBadge(q)}
+          </div>
           <p style="margin:8px 0 0; color:var(--text-muted); font-size:0.95rem;">${q.prompt}</p>
         </div>
         <div class="choice-stack">
@@ -629,23 +650,24 @@ export class PlayerController {
     }
 
     if (['shake', 'shake-target', 'tap-rush'].includes(game.inputType)) {
-      const isArk = game.inputType === 'tap-rush';
+      const isRush = game.inputType === 'tap-rush';
       const isBell = game.id === 'ring-the-bell';
+      const isBread = game.id === 'bread-fish-share';
       return `
         <div style="text-align:center;">
           <span class="badge lime">${game.icon} ${game.shortTitle}</span>
           <h2 style="margin:10px 0 4px; font-size:1.2rem;">
-            ${isArk ? '동물 쌍 버튼을 빠르게 연타하세요!' : isBell ? '목표 30회에 맞춰 흔들고 멈추세요!' : '폰을 흔들거나 중앙 버튼을 연타하세요!'}
+            ${isBread ? '떡과 물고기 버튼을 빠르게 연타하세요!' : isRush ? '동물 쌍 버튼을 빠르게 연타하세요!' : isBell ? '목표 30회에 맞춰 흔들고 멈추세요!' : '폰을 흔들거나 중앙 버튼을 연타하세요!'}
           </h2>
           <div style="font-size:2.4rem; font-weight:900; color:var(--neon-lime); margin-top:6px;">
             <span id="player-shake-count">${this.shakeCount}</span>${isBell ? ' / 30회' : '회'}
           </div>
-          ${isArk ? `<div id="ark-animal-label" class="badge gold" style="margin-top:6px;">🦁🦁 사자 쌍 탑승!</div>` : ''}
+          ${isRush ? `<div id="ark-animal-label" class="badge gold" style="margin-top:6px;">${isBread ? '🥖 보리떡 나눔!' : '🦁🦁 사자 쌍 탑승!'}</div>` : ''}
         </div>
 
         <button class="big-action-circle" id="btn-tap-pulse">
           <span style="font-size:2.6rem;">${game.icon}</span>
-          <span>${isArk ? '빠르게 터치!' : '흔들기 / 터치!'}</span>
+          <span>${isRush ? '빠르게 터치!' : '흔들기 / 터치!'}</span>
         </button>
 
         <p style="text-align:center; margin:0; font-size:0.82rem; color:var(--text-dim);">
@@ -655,10 +677,11 @@ export class PlayerController {
     }
 
     if (game.inputType === 'timing') {
+      const isClap = game.id === 'pentecost-wind';
       return `
         <div style="text-align:center;">
-          <span class="badge lime">🌊 타이밍 터치</span>
-          <h2 style="margin:10px 0 4px;">노란 파도 표시가 초록 구역에 올 때 터치!</h2>
+          <span class="badge lime">${game.icon} ${game.shortTitle}</span>
+          <h2 style="margin:10px 0 4px;">${isClap ? '노란 박자 표시가 초록 구역에 올 때 박수 터치!' : '노란 파도 표시가 초록 구역에 올 때 터치!'}</h2>
           <div class="badge gold">내 최고 명중: ${this.timingBestScore}점 (${this.timingAttempts}/3회)</div>
         </div>
 
@@ -670,16 +693,17 @@ export class PlayerController {
         </div>
 
         <button class="btn btn-lime btn-lg" id="btn-timing-hit" ${this.timingAttempts >= 3 ? 'disabled' : ''}>
-          ${this.timingAttempts >= 3 ? '도전 완료!' : '🌊 지금 잠재우기 터치!'}
+          ${this.timingAttempts >= 3 ? '도전 완료!' : isClap ? '👏 지금 박수 터치!' : '🌊 지금 잠재우기 터치!'}
         </button>
       `;
     }
 
     if (game.inputType === 'reflex') {
+      const isRain = game.id === 'elijah-rain';
       return `
         <div style="text-align:center;">
-          <span class="badge gold">✨ 빛(✨)만 터치하세요!</span>
-          <p style="margin:6px 0 0; font-size:0.9rem; color:var(--text-dim);">어둠(🌑)을 누르면 감점됩니다.</p>
+          <span class="badge gold">${isRain ? '💧 빗방울(💧)만 터치하세요!' : '✨ 빛(✨)만 터치하세요!'}</span>
+          <p style="margin:6px 0 0; font-size:0.9rem; color:var(--text-dim);">${isRain ? '가시(🌵)를 누르면 감점됩니다.' : '어둠(🌑)을 누르면 감점됩니다.'}</p>
           <div class="badge lime" id="player-reflex-score" style="margin-top:8px;">내 점수: ${this.reflexScore}점</div>
         </div>
 
