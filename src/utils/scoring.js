@@ -185,6 +185,47 @@ export function computeRoundTeamResults({ game, teams, players, answers, submiss
       };
     }
 
+    // 특별 규칙 3: 모바일 팀빌딩 우리 팀 텔레파시 (팀 일치율 기반 점수)
+    if (game.inputType === 'telepathy') {
+      if (participantCount === 0) {
+        return {
+          teamId: team.id,
+          teamName: team.name,
+          color: team.color,
+          memberCount: connectedMembers,
+          participantCount: 0,
+          roundAvgScore: 0,
+          detailText: '참여 기록 없음',
+        };
+      }
+      const tally = {};
+      teamSubs.forEach((s) => {
+        const c = String(s.choice ?? '');
+        if (c !== '') tally[c] = (tally[c] || 0) + 1;
+      });
+      let bestChoice = '';
+      let maxCount = 0;
+      Object.entries(tally).forEach(([c, cnt]) => {
+        if (cnt > maxCount) {
+          maxCount = cnt;
+          bestChoice = c;
+        }
+      });
+      const ratio = maxCount / participantCount;
+      const roundAvgScore = Math.round(ratio * 100);
+      const label = question?.options?.[Number(bestChoice)] || `${Number(bestChoice) + 1}번`;
+
+      return {
+        teamId: team.id,
+        teamName: team.name,
+        color: team.color,
+        memberCount: connectedMembers,
+        participantCount,
+        roundAvgScore,
+        detailText: `대표 선택: "${label}" (${roundAvgScore}% 일치 · ${maxCount}/${participantCount}명)`,
+      };
+    }
+
     // 일반 공정 평균 점수 규칙: 팀 총점 ÷ 팀별 참여 인원수
     if (participantCount === 0) {
       return {
@@ -204,8 +245,10 @@ export function computeRoundTeamResults({ game, teams, players, answers, submiss
     const correctCount = teamSubs.filter((s) => s.isCorrect).length;
 
     let detailText = `참여 ${participantCount}명 평균 +${roundAvgScore}점 (접속 ${connectedMembers}명)`;
-    if (['choice', 'ox', 'emoji-choice', 'order', 'clue-choice', 'visual-pun'].includes(game.inputType)) {
+    if (['choice', 'ox', 'emoji-choice', 'order', 'clue-choice', 'visual-pun', 'infographic'].includes(game.inputType)) {
       detailText = `정답 ${correctCount} / 참여 ${participantCount}명 · 팀 평균 +${roundAvgScore}점`;
+    } else if (game.inputType === 'speed-read') {
+      detailText = `낭독 완주 ${correctCount}명 · 팀 평균 +${roundAvgScore}점`;
     }
 
     return {

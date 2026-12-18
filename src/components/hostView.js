@@ -4,7 +4,18 @@ import { getQuestionItem } from '../data/questions.js';
 import { stageAudio } from '../services/audio.js';
 import { buildRoundKey, countActivePlayers } from '../services/syncEngine.js';
 import { generateQrSvg } from '../utils/qr.js';
+import { renderBrainInfographicSvg } from '../utils/brainInfographicSvg.js';
 import { renderVisualPunSvg } from '../utils/visualPunSvg.js';
+
+function formatTimerSeconds(sec) {
+  const s = Math.max(0, Math.ceil(sec));
+  if (s >= 60) {
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${m}분 ${String(r).padStart(2, '0')}초`;
+  }
+  return `${s}초`;
+}
 import {
   TEAM_PALETTE,
   computeRoundTeamResults,
@@ -222,7 +233,7 @@ export class HostController {
     const timerText = this.rootEl.querySelector('#host-timer-sec');
     const timerFill = this.rootEl.querySelector('#host-timer-fill');
     if (timerText) {
-      timerText.textContent = `${Math.max(0, Math.ceil(remainingMs / 1000))}초`;
+      timerText.textContent = formatTimerSeconds(remainingMs / 1000);
     }
     if (timerFill) {
       const pct = Math.max(0, Math.min(100, (remainingMs / totalMs) * 100));
@@ -415,12 +426,22 @@ export class HostController {
         const rand = Math.random();
         let payload = { teamId: p.teamId, points: 50, isCorrect: true };
 
-        if (['choice', 'emoji-choice', 'clue-choice', 'order', 'visual-pun'].includes(game.inputType)) {
+        if (['choice', 'emoji-choice', 'clue-choice', 'order', 'visual-pun', 'infographic'].includes(game.inputType)) {
           const ok = rand < 0.72;
           payload = {
             teamId: p.teamId,
             isCorrect: ok,
             points: ok ? Math.round(70 + Math.random() * 30) : 0,
+          };
+        } else if (game.inputType === 'telepathy') {
+          const teamBias = (p.teamId || '').charCodeAt(p.teamId.length - 1) % 4;
+          const choice = rand < 0.65 ? teamBias : Math.floor(Math.random() * 4);
+          payload = { teamId: p.teamId, choice, isCorrect: true, points: 0 };
+        } else if (game.inputType === 'speed-read') {
+          payload = {
+            teamId: p.teamId,
+            isCorrect: true,
+            points: Math.round(72 + Math.random() * 28),
           };
         } else if (game.inputType === 'ox') {
           const ok = rand < 0.78;
@@ -615,7 +636,7 @@ export class HostController {
         : GAMES.filter((g) => g.category === this.selectedCategory);
 
     const catTabs = [
-      { id: 'all', label: '전체 32종', color: 'purple' },
+      { id: 'all', label: '전체 36종', color: 'purple' },
       ...GAME_CATEGORIES,
     ]
       .map(
@@ -648,9 +669,9 @@ export class HostController {
       <section class="neon-card purple-border" style="padding:22px; display:flex; flex-direction:column; gap:16px;">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
           <div>
-            <h2 style="margin:0; font-size:1.45rem;">🎮 32종 게임 선택 스테이지</h2>
+            <h2 style="margin:0; font-size:1.45rem;">🎮 36종 게임 선택 스테이지</h2>
             <p style="margin:4px 0 0; font-size:0.86rem; color:var(--text-dim);">
-              이모티콘 퀴즈(#16·#17)와 그림연상 성경 퀴즈(#31·#32)까지 총 32종 게임, 문제형 게임은 각 10문제(하5·중4·상1)로 구성됩니다.
+              성경 말씀·흔들기·이모티콘·그림연상·문제적 남자(5분)·모바일 팀빌딩·난독 빨리 읽기까지 총 36종!
             </p>
           </div>
           <div class="badge gold" style="font-size:0.92rem;">
@@ -699,11 +720,40 @@ export class HostController {
     const playerCount = countActivePlayers(this.state.players);
     const remainingMs = Math.max(0, (this.state.roundEndTime || this.sync.getServerNow()) - this.sync.getServerNow());
     const remSec = Math.ceil(remainingMs / 1000);
+    const remLabel = formatTimerSeconds(remSec);
     const pct = Math.max(0, Math.min(100, (remainingMs / (game.durationSec * 1000)) * 100));
 
     let contentHtml = '';
 
-    if (game.inputType === 'visual-pun' && q) {
+    if (game.inputType === 'infographic' && q) {
+      contentHtml = `
+        <div style="display:flex; flex-direction:column; align-items:center; gap:14px;">
+          ${renderBrainInfographicSvg(q.infoId)}
+          <h2 style="margin:0; font-size:clamp(1.15rem, 2.1vw, 1.55rem); text-align:center; color:#f8fafc;">${q.prompt}</h2>
+        </div>
+        <div class="stage-options-grid">
+          ${q.options.map((opt, idx) => `<div class="stage-option"><span class="badge purple">${idx + 1}</span> ${opt}</div>`).join('')}
+        </div>
+      `;
+    } else if (game.inputType === 'telepathy' && q) {
+      contentHtml = `
+        <div class="badge coral" style="align-self:center;">🫶 정답 없음 · 우리 팀 마음이 모일수록 고득점!</div>
+        <h2 class="stage-prompt" style="text-align:center;">${q.prompt}</h2>
+        <p style="text-align:center; color:var(--neon-lime); margin:0;">${q.hint}</p>
+        <div class="stage-options-grid">
+          ${q.options.map((opt, idx) => `<div class="stage-option"><span class="badge gold">${idx + 1}</span> ${opt}</div>`).join('')}
+        </div>
+      `;
+    } else if (game.inputType === 'speed-read' && q) {
+      contentHtml = `
+        <div class="badge lime" style="align-self:center;">🗣️ 큰 소리로 읽으면서 휴대폰 단어 조각을 순서대로 터치!</div>
+        <div style="padding:22px 24px; border-radius:18px; background:rgba(168,85,247,0.16); border:2px solid var(--neon-purple); text-align:center;">
+          <div style="font-size:0.95rem; color:var(--text-muted); margin-bottom:8px;">${q.reference || ''}</div>
+          <div style="font-size:clamp(1.8rem, 3.8vw, 3rem); font-weight:900; color:#a3e635; letter-spacing:0.04em;">${q.prompt}</div>
+        </div>
+        ${this._renderLiveTeamBars(roundAnswers)}
+      `;
+    } else if (game.inputType === 'visual-pun' && q) {
       contentHtml = `
         <div style="display:flex; flex-direction:column; align-items:center; gap:14px;">
           ${renderVisualPunSvg(q.visualId)}
@@ -793,7 +843,7 @@ export class HostController {
           </div>
           <div style="display:flex; gap:10px; align-items:center;">
             <span class="badge lime">응답 ${subCount} / ${playerCount}명</span>
-            <span class="badge gold" id="host-timer-sec" style="font-size:1.05rem;">${remSec}초</span>
+            <span class="badge gold" id="host-timer-sec" style="font-size:1.05rem;">${remLabel}</span>
           </div>
         </div>
 
@@ -843,18 +893,33 @@ export class HostController {
 
     let answerBox = '';
     if (q) {
-      let answerText = '';
-      if (q.options && q.answerIndex !== undefined) answerText = q.options[q.answerIndex];
-      else if (q.answer) answerText = q.answer;
-      else if (q.correctOrder) answerText = q.correctOrder.join(' → ');
-      else if (q.targetNumber !== undefined) answerText = `목표 숫자: ${q.targetNumber}`;
+      if (game.inputType === 'telepathy') {
+        answerBox = `
+          <div style="padding:18px 22px; border-radius:var(--radius-md); background:rgba(251,113,133,0.14); border:1.5px solid var(--neon-coral);">
+            <div style="font-size:1.2rem; font-weight:900; color:#ffe4e6;">🫶 팀빌딩 텔레파시 결과! (팀 내 가장 많이 일치한 비율로 점수 획득)</div>
+          </div>
+        `;
+      } else if (game.inputType === 'speed-read') {
+        answerBox = `
+          <div style="padding:18px 22px; border-radius:var(--radius-md); background:rgba(163,230,53,0.12); border:1.5px solid var(--neon-lime);">
+            <div style="font-size:1.25rem; font-weight:900; color:var(--neon-lime);">🗣️ 낭독 말씀: ${this._esc(q.prompt)}</div>
+            ${q.explanation ? `<p style="margin:8px 0 0; color:#e2e8f0; font-size:0.98rem;">${this._esc(q.explanation)}</p>` : ''}
+          </div>
+        `;
+      } else {
+        let answerText = '';
+        if (q.options && q.answerIndex !== undefined) answerText = q.options[q.answerIndex];
+        else if (q.answer) answerText = q.answer;
+        else if (q.correctOrder) answerText = q.correctOrder.join(' → ');
+        else if (q.targetNumber !== undefined) answerText = `목표 숫자: ${q.targetNumber}`;
 
-      answerBox = `
-        <div style="padding:18px 22px; border-radius:var(--radius-md); background:rgba(163,230,53,0.12); border:1.5px solid var(--neon-lime);">
-          <div style="font-size:1.25rem; font-weight:900; color:var(--neon-lime);">✅ 정답: ${this._esc(answerText)}</div>
-          ${q.explanation ? `<p style="margin:8px 0 0; color:#e2e8f0; font-size:0.98rem;">${this._esc(q.explanation)}</p>` : ''}
-        </div>
-      `;
+        answerBox = `
+          <div style="padding:18px 22px; border-radius:var(--radius-md); background:rgba(163,230,53,0.12); border:1.5px solid var(--neon-lime);">
+            <div style="font-size:1.25rem; font-weight:900; color:var(--neon-lime);">✅ 정답: ${this._esc(answerText)}</div>
+            ${q.explanation ? `<p style="margin:8px 0 0; color:#e2e8f0; font-size:0.98rem;">${this._esc(q.explanation)}</p>` : ''}
+          </div>
+        `;
+      }
     }
 
     return `
@@ -966,7 +1031,7 @@ export class HostController {
       <div class="host-control-bar">
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
           <button class="btn btn-ghost btn-sm" id="nav-lobby">대기실</button>
-          <button class="btn btn-ghost btn-sm" id="nav-games">32종 게임</button>
+          <button class="btn btn-ghost btn-sm" id="nav-games">36종 게임</button>
           <button class="btn btn-ghost btn-sm" id="nav-awards">최종 시상식</button>
         </div>
 

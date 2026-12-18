@@ -1,10 +1,11 @@
 /**
- * 총 32종 교회 단체 게임 카탈로그
+ * 총 36종 교회 단체 게임 카탈로그
  * - 카테고리 1: 성경 퀴즈 & 말씀 게임 (11종)
  * - 카테고리 2: 폰 흔들기 & 순발력 게임 (8종)
- * - 카테고리 3: 온 교회 협동 & 피날레 (9종)
+ * - 카테고리 3: 온 교회 협동 & 피날레 (11종 — 팀빌딩 텔레파시 & 성경 난독 포함)
  * - 카테고리 4: 분리된 이모티콘 퀴즈 (2종 - 성경 인물 / CCM 제목 완전 분리)
  * - 카테고리 5: 그림연상 성경 퀴즈 (2종 - 아재개그/그림 연상 20문제)
+ * - 카테고리 6: 뇌섹시대 문제적 남자 (2종 - 네온 퀴즈 인포그래픽 · 제한시간 5분)
  */
 
 export const GAME_CATEGORIES = [
@@ -25,9 +26,9 @@ export const GAME_CATEGORIES = [
   {
     id: 'coop-finale',
     label: '온 교회 협동 & 피날레',
-    badge: '9종',
+    badge: '11종',
     color: 'coral',
-    description: '최대 100명 성도가 한마음으로 도전하는 협동 미션과 대망의 골든벨',
+    description: '최대 100명 성도가 한마음으로 도전하는 협동·팀빌딩 미션과 대망의 골든벨',
   },
   {
     id: 'emoji-quiz',
@@ -42,6 +43,13 @@ export const GAME_CATEGORIES = [
     badge: '2종',
     color: 'coral',
     description: '재치 있는 카툰 그림과 성경 구절 빈칸을 함께 보고 맞히는 웃음 폭발 그림연상 퀴즈',
+  },
+  {
+    id: 'brain-teasers',
+    label: '뇌섹시대: 문제적 남자 (2종)',
+    badge: '2종',
+    color: 'purple',
+    description: 'tvN 문제적 남자 실제 기출문제를 네온 퀴즈 인포그래픽과 함께 푸는 5분 두뇌 배틀',
   },
 ];
 
@@ -516,6 +524,70 @@ export const GAMES = [
     description: '온 세대가 빵 터지며 말씀도 기억하는 그림연상 성경 퀴즈 2탄! 그림이 들려주는 발음 힌트를 빠르게 캐치하세요.',
     guide: '스크린 속 그림 힌트를 소리 내어 읽어보며 빈칸의 정답을 골라보세요!',
     badgeText: '10문제 · 그림연상',
+  },
+
+  // =========================================================
+  // 7. 뇌섹시대: 문제적 남자 2종 (#33 ~ #34, 제한시간 5분)
+  // =========================================================
+  {
+    id: 'brain-easy',
+    number: 33,
+    category: 'brain-teasers',
+    title: '뇌섹시대: 문제적 남자 (난이도 하)',
+    shortTitle: '문제적 남자 (하)',
+    inputType: 'infographic',
+    icon: '🧠',
+    durationSec: 300,
+    totalItems: 10,
+    description: 'tvN 문제적 남자에 실제 출제된 기발한 발상의 전환 문제 10선(난이도 하)! 네온 인포그래픽을 보고 5분 안에 추리하세요.',
+    guide: '스크린의 네온 퀴즈 인포그래픽을 보고 번뜩이는 정답을 터치하세요! (제한시간 5분)',
+    badgeText: '5분 · 인포그래픽(하)',
+  },
+  {
+    id: 'brain-hard',
+    number: 34,
+    category: 'brain-teasers',
+    title: '뇌섹시대: 문제적 남자 (난이도 중·상)',
+    shortTitle: '문제적 남자 (중·상)',
+    inputType: 'infographic',
+    icon: '⚡',
+    durationSec: 300,
+    totalItems: 10,
+    description: '출연진들도 혀를 내두른 tvN 문제적 남자 고난이도 10선(중·상)! 팀원들과 상의하며 5분 내에 네온 암호를 풀어보세요.',
+    guide: '네온 인포그래픽 속 숨은 규칙을 찾아 정답을 터치하세요! (제한시간 5분)',
+    badgeText: '5분 · 인포그래픽(중·상)',
+  },
+
+  // =========================================================
+  // 8. 모바일 팀빌딩 & 성경 난독 빨리 읽기 (#35 ~ #36)
+  // =========================================================
+  {
+    id: 'team-telepathy',
+    number: 35,
+    category: 'coop-finale',
+    title: '모바일 팀빌딩: 우리 팀 텔레파시!',
+    shortTitle: '우리 팀 텔레파시',
+    inputType: 'telepathy',
+    icon: '🫶',
+    durationSec: 20,
+    totalItems: 10,
+    description: '정답이 없는 팀빌딩 미션! 각자 스마트폰에서 팀원들과 똑같은 선택지를 고를수록 일치율 점수가 폭발합니다.',
+    guide: '우리 팀원들이 가장 많이 선택할 것 같은 보기를 말없이 골라보세요!',
+    badgeText: '10라운드 · 팀빌딩',
+  },
+  {
+    id: 'bible-tongue-twister',
+    number: 36,
+    category: 'coop-finale',
+    title: '성경 난독 챌린지: 어려운 말씀 빨리 읽기!',
+    shortTitle: '어려운 성경 빨리 읽기',
+    inputType: 'speed-read',
+    icon: '🗣️',
+    durationSec: 22,
+    totalItems: 10,
+    description: '마헬살랄하스바스, 느부갓네살 등 발음이 어려운 성경 단어·구절을 큰 소리로 읽으며 휴대폰 단어를 순서대로 빠르게 터치합니다.',
+    guide: '소리 내어 읽으면서 화면의 단어 조각을 순서대로 끝까지 빠르게 터치하세요!',
+    badgeText: '10문제 · 발음 빨리읽기',
   },
 ];
 

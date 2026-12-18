@@ -3,7 +3,7 @@
  * - 같은 출처(origin) 요청은 항상 네트워크에서 최신 버전을 먼저 확인(cache: 'no-store')합니다.
  * - 오프라인일 때만 캐시를 폴백으로 사용합니다.
  */
-const CACHE_NAME = 'church-stage-v32-0';
+const CACHE_NAME = 'church-stage-v36-0';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

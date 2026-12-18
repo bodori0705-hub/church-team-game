@@ -26,6 +26,16 @@ export function isKakaoTalkInApp() {
   return /KAKAOTALK/i.test(navigator.userAgent || '');
 }
 
+function formatPlayerTimer(sec) {
+  const s = Math.max(0, Math.ceil(sec));
+  if (s >= 60) {
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${m}:${String(r).padStart(2, '0')}`;
+  }
+  return `${s}초`;
+}
+
 export class PlayerController {
   constructor(rootEl, { roomCode, sync, onExitRole, showToast }) {
     this.rootEl = rootEl;
@@ -57,6 +67,7 @@ export class PlayerController {
     this.slingCharge = 0;
     this.slingThrown = false;
     this.arkAnimalIndex = 0;
+    this.speedReadStep = 0;
 
     this._shakeDetector = new ShakeDetector({
       threshold: 14,
@@ -147,6 +158,7 @@ export class PlayerController {
     this.slingCharge = 0;
     this.slingThrown = false;
     this.arkAnimalIndex = 0;
+    this.speedReadStep = 0;
     this._stopPlayingInteractiveLoop();
     if (status === 'playing') {
       this._ensurePlayingInteractiveLoop(gameId);
@@ -165,7 +177,7 @@ export class PlayerController {
       const el = this.rootEl.querySelector('#player-timer-sec');
       if (el && this.state.roundEndTime) {
         const rem = Math.max(0, Math.ceil((this.state.roundEndTime - this.sync.getServerNow()) / 1000));
-        el.textContent = `${rem}초`;
+        el.textContent = formatPlayerTimer(rem);
       }
     }, 300);
   }
@@ -539,7 +551,7 @@ export class PlayerController {
             <strong>${this._esc(myTeam?.name || '')}</strong>
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
-            ${remSec !== null ? `<span class="badge coral" id="player-timer-sec">${remSec}초</span>` : ''}
+            ${remSec !== null ? `<span class="badge coral" id="player-timer-sec">${formatPlayerTimer(remSec)}</span>` : ''}
             <span class="badge gold">${myTeam?.score || 0}점</span>
             <button class="btn btn-ghost btn-sm" id="btn-change-team">팀 변경</button>
           </div>
@@ -567,7 +579,7 @@ export class PlayerController {
   _renderPlayingControls(game, roundIndex) {
     const q = getQuestionItem(game.id, roundIndex);
 
-    if (['choice', 'emoji-choice', 'clue-choice', 'visual-pun'].includes(game.inputType) && q) {
+    if (['choice', 'emoji-choice', 'clue-choice', 'visual-pun', 'infographic', 'telepathy'].includes(game.inputType) && q) {
       const done = this.submittedAnswer !== null;
       return `
         <div>
@@ -575,7 +587,7 @@ export class PlayerController {
             <span class="badge purple">${game.icon} ${game.shortTitle} (${roundIndex + 1}/${game.totalItems})</span>
             ${this._difficultyBadge(q)}
           </div>
-          <h2 style="margin:10px 0 4px; font-size:1.2rem;">${done ? '제출 완료! 스크린을 확인하세요' : game.guide}</h2>
+          <h2 style="margin:10px 0 4px; font-size:1.15rem;">${done ? '제출 완료! 스크린을 확인하세요' : game.inputType === 'telepathy' ? q.prompt : game.guide}</h2>
           ${q.emojis ? `<div style="font-size:2.3rem; text-align:center; padding:8px 0;">${q.emojis}</div>` : ''}
         </div>
         <div class="choice-stack">
@@ -588,6 +600,37 @@ export class PlayerController {
               </button>
             `
             )
+            .join('')}
+        </div>
+      `;
+    }
+
+    if (game.inputType === 'speed-read' && q) {
+      const done = this.submittedAnswer !== null;
+      const chunks = q.chunks || [];
+      return `
+        <div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <span class="badge lime">${game.icon} ${game.shortTitle} (${roundIndex + 1}/${game.totalItems})</span>
+            ${this._difficultyBadge(q)}
+          </div>
+          <h2 style="margin:10px 0 4px; font-size:1.25rem; color:var(--neon-lime);">${this._esc(q.prompt)}</h2>
+          <p style="margin:0; font-size:0.86rem; color:var(--text-dim);">
+            ${done ? '🎉 낭독 완료! 팀 점수가 반영되었습니다.' : '큰 소리로 읽으면서 아래 단어를 순서대로 빠르게 터치하세요!'}
+          </p>
+        </div>
+        <div class="choice-stack">
+          ${chunks
+            .map((chunk, idx) => {
+              const passed = idx < this.speedReadStep;
+              const isNext = !done && idx === this.speedReadStep;
+              return `
+                <button class="choice-btn ${passed ? 'correct' : isNext ? 'selected' : ''}" data-speed-idx="${idx}" ${done || !isNext ? 'disabled' : ''}>
+                  <span class="badge ${passed ? 'lime' : isNext ? 'gold' : 'purple'}">${passed ? '✓' : idx + 1}</span>
+                  <span style="font-size:1.25rem;">${this._esc(chunk)}</span>
+                </button>
+              `;
+            })
             .join('')}
         </div>
       `;
@@ -776,7 +819,24 @@ export class PlayerController {
     this.rootEl.querySelectorAll('[data-choice-idx]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.choiceIdx);
-        this._submitSimpleChoice(idx, q ? idx === q.answerIndex : false);
+        const isCorrect = game.inputType === 'telepathy' ? true : q ? idx === q.answerIndex : false;
+        this._submitSimpleChoice(idx, isCorrect);
+      });
+    });
+
+    this.rootEl.querySelectorAll('[data-speed-idx]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const idx = Number(btn.dataset.speedIdx);
+        if (idx !== this.speedReadStep || this.submittedAnswer !== null) return;
+        this.speedReadStep += 1;
+        stageAudio.playTap();
+        const totalChunks = (q?.chunks || []).length;
+        if (totalChunks > 0 && this.speedReadStep >= totalChunks) {
+          stageAudio.playSuccess();
+          await this._submitSimpleChoice('DONE', true);
+        } else {
+          this.render();
+        }
       });
     });
 
