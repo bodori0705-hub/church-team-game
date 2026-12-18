@@ -1,17 +1,18 @@
 import { QUESTIONS_PART_1 } from './questionsPart1.js';
 import { QUESTIONS_PART_2 } from './questionsPart2.js';
 import { QUESTIONS_PART_3 } from './questionsPart3.js';
+import { QUESTIONS_PART_4 } from './questionsPart4.js';
 
 /**
- * 총 36종 게임 중 문제형/주제형 24종 × 각 10문항 = 240문항 통합 데이터
- * - 기존·확장 20종: 각 난이도 하(5개) · 중(4개) · 상(1개)
- * - 문제적 남자 2종(#33 난이도 하 10문제 / #34 난이도 중·상 10문제, 제한시간 5분)
- * - 모바일 팀빌딩 텔레파시(#35) 10라운드 + 성경 난독 빨리 읽기(#36) 10라운드
+ * 총 40종 게임 중 문제형/주제형 27종 × 각 10문항 = 270문항 통합 데이터
+ * - 성경·일반 넌센스(#37·#38) 및 숨은그림찾기(#40) 각 10문항 포함
+ * - 가위바위보 배틀(#39)은 5라운드 실시간 대결로 진행
  */
 export const GAME_DATA = {
   ...QUESTIONS_PART_1,
   ...QUESTIONS_PART_2,
   ...QUESTIONS_PART_3,
+  ...QUESTIONS_PART_4,
 };
 
 /**

@@ -5,6 +5,7 @@ import { stageAudio } from '../services/audio.js';
 import { buildRoundKey, countActivePlayers } from '../services/syncEngine.js';
 import { generateQrSvg } from '../utils/qr.js';
 import { renderBrainInfographicSvg } from '../utils/brainInfographicSvg.js';
+import { renderHiddenPictureSvg } from '../utils/hiddenPictureSvg.js';
 import { renderVisualPunSvg } from '../utils/visualPunSvg.js';
 
 function formatTimerSeconds(sec) {
@@ -20,6 +21,7 @@ import {
   TEAM_PALETTE,
   computeRoundTeamResults,
   getSortedLeaderboard,
+  getStageRpsHand,
   getTeamMemberCounts,
   reassignMembersOnTeamDelete,
 } from '../utils/scoring.js';
@@ -258,6 +260,8 @@ export class HostController {
       players: this.state.players,
       answers: roundAnswers,
       question,
+      roundToken: this.state.roundToken,
+      roundIndex: this.state.roundIndex,
     });
 
     const addMap = {};
@@ -426,12 +430,20 @@ export class HostController {
         const rand = Math.random();
         let payload = { teamId: p.teamId, points: 50, isCorrect: true };
 
-        if (['choice', 'emoji-choice', 'clue-choice', 'order', 'visual-pun', 'infographic'].includes(game.inputType)) {
+        if (['choice', 'emoji-choice', 'clue-choice', 'order', 'visual-pun', 'infographic', 'hidden-object'].includes(game.inputType)) {
           const ok = rand < 0.72;
           payload = {
             teamId: p.teamId,
             isCorrect: ok,
             points: ok ? Math.round(70 + Math.random() * 30) : 0,
+          };
+        } else if (game.inputType === 'rps') {
+          const hands = ['가위', '바위', '보'];
+          payload = {
+            teamId: p.teamId,
+            choice: hands[Math.floor(Math.random() * 3)],
+            isCorrect: true,
+            points: 0,
           };
         } else if (game.inputType === 'telepathy') {
           const teamBias = (p.teamId || '').charCodeAt(p.teamId.length - 1) % 4;
@@ -636,7 +648,7 @@ export class HostController {
         : GAMES.filter((g) => g.category === this.selectedCategory);
 
     const catTabs = [
-      { id: 'all', label: '전체 36종', color: 'purple' },
+      { id: 'all', label: '전체 40종', color: 'purple' },
       ...GAME_CATEGORIES,
     ]
       .map(
@@ -669,9 +681,9 @@ export class HostController {
       <section class="neon-card purple-border" style="padding:22px; display:flex; flex-direction:column; gap:16px;">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
           <div>
-            <h2 style="margin:0; font-size:1.45rem;">🎮 36종 게임 선택 스테이지</h2>
+            <h2 style="margin:0; font-size:1.45rem;">🎮 40종 게임 선택 스테이지</h2>
             <p style="margin:4px 0 0; font-size:0.86rem; color:var(--text-dim);">
-              성경 말씀·흔들기·이모티콘·그림연상·문제적 남자(5분)·모바일 팀빌딩·난독 빨리 읽기까지 총 36종!
+              성경 퀴즈·흔들기·이모티콘·그림연상·문제적 남자·팀빌딩·난독·넌센스·가위바위보·숨은그림찾기까지 총 40종!
             </p>
           </div>
           <div class="badge gold" style="font-size:0.92rem;">
@@ -725,7 +737,25 @@ export class HostController {
 
     let contentHtml = '';
 
-    if (game.inputType === 'infographic' && q) {
+    if (game.inputType === 'rps') {
+      contentHtml = `
+        <div class="badge lime" style="align-self:center;">✊✌️✋ 전교인 가위·바위·보 배틀! (${(this.state.roundIndex || 0) + 1}/${game.totalItems})</div>
+        <div style="text-align:center; padding:26px 18px;">
+          <div style="font-size:clamp(4rem, 9vw, 6.5rem); margin-bottom:10px;">❓</div>
+          <h2 class="stage-prompt">무대가 낼 패는 과연 무엇일까요?</h2>
+          <p style="color:var(--text-muted); font-size:1.1rem;">스마트폰에서 가위 · 바위 · 보 중 하나를 선택하세요! (승 100 · 무 50 · 패 10)</p>
+        </div>
+        ${this._renderLiveTeamBars(roundAnswers)}
+      `;
+    } else if (game.inputType === 'hidden-object' && q) {
+      contentHtml = `
+        <div style="display:flex; flex-direction:column; align-items:center; gap:12px;">
+          <span class="badge gold" style="font-size:1.05rem;">🔍 찾을 그림: ${q.targetName} (${q.targetEmoji})</span>
+          ${renderHiddenPictureSvg(q.sceneId)}
+          <h2 style="margin:0; font-size:clamp(1.15rem, 2.2vw, 1.55rem); text-align:center;">${q.prompt}</h2>
+        </div>
+      `;
+    } else if (game.inputType === 'infographic' && q) {
       contentHtml = `
         <div style="display:flex; flex-direction:column; align-items:center; gap:14px;">
           ${renderBrainInfographicSvg(q.infoId)}
@@ -892,7 +922,16 @@ export class HostController {
     const leaderboard = getSortedLeaderboard(this.state.teams, this.state.players);
 
     let answerBox = '';
-    if (q) {
+    if (game.inputType === 'rps') {
+      const stageHand = getStageRpsHand(this.state.roundToken, this.state.roundIndex);
+      const handIcon = stageHand === '가위' ? '✌️' : stageHand === '바위' ? '✊' : '✋';
+      answerBox = `
+        <div style="padding:20px 24px; border-radius:var(--radius-md); background:rgba(163,230,53,0.14); border:2px solid var(--neon-lime); text-align:center;">
+          <div style="font-size:2.4rem; font-weight:900; color:var(--neon-lime);">무대의 패: ${handIcon} ${stageHand}!</div>
+          <p style="margin:8px 0 0; color:#e2e8f0; font-size:0.98rem;">승리 +100점 · 무승부 +50점 · 참여 +10점 기준으로 팀 평균을 집계했습니다!</p>
+        </div>
+      `;
+    } else if (q) {
       if (game.inputType === 'telepathy') {
         answerBox = `
           <div style="padding:18px 22px; border-radius:var(--radius-md); background:rgba(251,113,133,0.14); border:1.5px solid var(--neon-coral);">
@@ -904,6 +943,14 @@ export class HostController {
           <div style="padding:18px 22px; border-radius:var(--radius-md); background:rgba(163,230,53,0.12); border:1.5px solid var(--neon-lime);">
             <div style="font-size:1.25rem; font-weight:900; color:var(--neon-lime);">🗣️ 낭독 말씀: ${this._esc(q.prompt)}</div>
             ${q.explanation ? `<p style="margin:8px 0 0; color:#e2e8f0; font-size:0.98rem;">${this._esc(q.explanation)}</p>` : ''}
+          </div>
+        `;
+      } else if (game.inputType === 'hidden-object') {
+        answerBox = `
+          <div style="padding:18px 22px; border-radius:var(--radius-md); background:rgba(163,230,53,0.12); border:1.5px solid var(--neon-lime); display:flex; flex-direction:column; gap:12px;">
+            <div style="font-size:1.25rem; font-weight:900; color:var(--neon-lime);">🔍 정답 구역: ${q.targetCell}번 (${q.targetName} ${q.targetEmoji})</div>
+            ${renderHiddenPictureSvg(q.sceneId, { highlightCell: q.targetCell })}
+            ${q.explanation ? `<p style="margin:0; color:#e2e8f0; font-size:0.98rem;">${this._esc(q.explanation)}</p>` : ''}
           </div>
         `;
       } else {
@@ -1031,7 +1078,7 @@ export class HostController {
       <div class="host-control-bar">
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
           <button class="btn btn-ghost btn-sm" id="nav-lobby">대기실</button>
-          <button class="btn btn-ghost btn-sm" id="nav-games">36종 게임</button>
+          <button class="btn btn-ghost btn-sm" id="nav-games">40종 게임</button>
           <button class="btn btn-ghost btn-sm" id="nav-awards">최종 시상식</button>
         </div>
 

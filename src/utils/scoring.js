@@ -99,13 +99,29 @@ export function getTeamMemberCounts(teams, players) {
   return counts;
 }
 
+export const RPS_HANDS = ['가위', '바위', '보'];
+
+export function getStageRpsHand(roundToken = 1, roundIndex = 0) {
+  const seed = Number(roundToken || 1) * 37 + Number(roundIndex || 0) * 13;
+  return RPS_HANDS[Math.abs(seed) % 3];
+}
+
+export function gradeRps(playerHand, stageHand) {
+  if (playerHand === stageHand) return { outcome: 'draw', points: 50 };
+  const win =
+    (playerHand === '가위' && stageHand === '보') ||
+    (playerHand === '바위' && stageHand === '가위') ||
+    (playerHand === '보' && stageHand === '바위');
+  return win ? { outcome: 'win', points: 100 } : { outcome: 'lose', points: 10 };
+}
+
 /**
  * 라운드 팀 평균 점수 계산
  * - 호스트가 answers/{roundKey} 데이터를 집계해 팀별 참여 인원수로 나눈 라운드 팀 평균 점수 산출
  * - '100인 동시 참여: 우리 팀 평균 맞추기(team-average-match)'는 목표 숫자 근접도로 산출
  * - '종소리 울리기(ring-the-bell)'는 목표 30회 근접도로 산출
  */
-export function computeRoundTeamResults({ game, teams, players, answers, submissions, question }) {
+export function computeRoundTeamResults({ game, teams, players, answers, submissions, question, roundToken = 1, roundIndex = 0 }) {
   const memberCounts = getTeamMemberCounts(teams, players);
   const roundAnswers = answers || submissions || {};
 
@@ -226,6 +242,43 @@ export function computeRoundTeamResults({ game, teams, players, answers, submiss
       };
     }
 
+    // 특별 규칙 4: 전교인 가위바위보 배틀 (무대 패와 승부)
+    if (game.inputType === 'rps') {
+      if (participantCount === 0) {
+        return {
+          teamId: team.id,
+          teamName: team.name,
+          color: team.color,
+          memberCount: connectedMembers,
+          participantCount: 0,
+          roundAvgScore: 0,
+          detailText: '참여 기록 없음',
+        };
+      }
+      const stageHand = getStageRpsHand(roundToken, roundIndex);
+      let wins = 0;
+      let draws = 0;
+      let losses = 0;
+      let sumPts = 0;
+      teamSubs.forEach((s) => {
+        const res = gradeRps(s.choice, stageHand);
+        if (res.outcome === 'win') wins += 1;
+        else if (res.outcome === 'draw') draws += 1;
+        else losses += 1;
+        sumPts += res.points;
+      });
+      const roundAvgScore = Math.round(sumPts / participantCount);
+      return {
+        teamId: team.id,
+        teamName: team.name,
+        color: team.color,
+        memberCount: connectedMembers,
+        participantCount,
+        roundAvgScore,
+        detailText: `승 ${wins} · 무 ${draws} · 패 ${losses} · 평균 +${roundAvgScore}점`,
+      };
+    }
+
     // 일반 공정 평균 점수 규칙: 팀 총점 ÷ 팀별 참여 인원수
     if (participantCount === 0) {
       return {
@@ -247,6 +300,8 @@ export function computeRoundTeamResults({ game, teams, players, answers, submiss
     let detailText = `참여 ${participantCount}명 평균 +${roundAvgScore}점 (접속 ${connectedMembers}명)`;
     if (['choice', 'ox', 'emoji-choice', 'order', 'clue-choice', 'visual-pun', 'infographic'].includes(game.inputType)) {
       detailText = `정답 ${correctCount} / 참여 ${participantCount}명 · 팀 평균 +${roundAvgScore}점`;
+    } else if (game.inputType === 'hidden-object') {
+      detailText = `찾은 인원 ${correctCount} / ${participantCount}명 · 팀 평균 +${roundAvgScore}점`;
     } else if (game.inputType === 'speed-read') {
       detailText = `낭독 완주 ${correctCount}명 · 팀 평균 +${roundAvgScore}점`;
     }

@@ -1,11 +1,12 @@
 /**
- * 총 36종 교회 단체 게임 카탈로그
+ * 총 40종 교회 단체 게임 카탈로그
  * - 카테고리 1: 성경 퀴즈 & 말씀 게임 (11종)
  * - 카테고리 2: 폰 흔들기 & 순발력 게임 (8종)
  * - 카테고리 3: 온 교회 협동 & 피날레 (11종 — 팀빌딩 텔레파시 & 성경 난독 포함)
  * - 카테고리 4: 분리된 이모티콘 퀴즈 (2종 - 성경 인물 / CCM 제목 완전 분리)
  * - 카테고리 5: 그림연상 성경 퀴즈 (2종 - 아재개그/그림 연상 20문제)
  * - 카테고리 6: 뇌섹시대 문제적 남자 (2종 - 네온 퀴즈 인포그래픽 · 제한시간 5분)
+ * - 카테고리 7: 넌센스·레크리에이션 4종 (#37~#40)
  */
 
 export const GAME_CATEGORIES = [
@@ -50,6 +51,13 @@ export const GAME_CATEGORIES = [
     badge: '2종',
     color: 'purple',
     description: 'tvN 문제적 남자 실제 기출문제를 네온 퀴즈 인포그래픽과 함께 푸는 5분 두뇌 배틀',
+  },
+  {
+    id: 'party-fun',
+    label: '넌센스 · 가위바위보 · 숨은그림 (4종)',
+    badge: '4종',
+    color: 'lime',
+    description: '성경/일반 넌센스, 전교인 가위바위보 배틀, 네온 숨은그림찾기 레크리에이션',
   },
 ];
 
@@ -588,6 +596,66 @@ export const GAMES = [
     description: '마헬살랄하스바스, 느부갓네살 등 발음이 어려운 성경 단어·구절을 큰 소리로 읽으며 휴대폰 단어를 순서대로 빠르게 터치합니다.',
     guide: '소리 내어 읽으면서 화면의 단어 조각을 순서대로 끝까지 빠르게 터치하세요!',
     badgeText: '10문제 · 발음 빨리읽기',
+  },
+
+  // =========================================================
+  // 9. 넌센스 · 가위바위보 · 숨은그림찾기 (#37 ~ #40)
+  // =========================================================
+  {
+    id: 'bible-nonsense',
+    number: 37,
+    category: 'party-fun',
+    title: '성경 넌센스 퀴즈',
+    shortTitle: '성경 넌센스',
+    inputType: 'choice',
+    icon: '🤣',
+    durationSec: 18,
+    totalItems: 10,
+    description: '모세(못 세), 삼손(3손), 갈라디아서 등 온 교회가 한바탕 웃고 즐기는 성경 넌센스 퀴즈 10문제!',
+    guide: '재치 있게 말장난을 떠올려 정답을 빠르게 터치하세요!',
+    badgeText: '10문제 · 성경 넌센스',
+  },
+  {
+    id: 'general-nonsense',
+    number: 38,
+    category: 'party-fun',
+    title: '온 세대 일반 넌센스 퀴즈',
+    shortTitle: '일반 넌센스',
+    inputType: 'choice',
+    icon: '😆',
+    durationSec: 18,
+    totalItems: 10,
+    description: '어린이부터 어르신까지 세대 공감 100%! 유쾌한 일반 넌센스 퀴즈 10문제입니다.',
+    guide: '고정관념을 살짝 비틀어 웃긴 정답을 골라보세요!',
+    badgeText: '10문제 · 일반 넌센스',
+  },
+  {
+    id: 'rps-battle',
+    number: 39,
+    category: 'party-fun',
+    title: '전교인 가위·바위·보 배틀!',
+    shortTitle: '가위바위보 배틀',
+    inputType: 'rps',
+    icon: '✊',
+    durationSec: 12,
+    totalItems: 5,
+    description: '예배당 무대의 패를 이겨라! 100명 성도가 동시에 가위·바위·보를 내어 팀 평균 승점을 겨루는 스릴 만점 배틀!',
+    guide: '가위 ✌️ · 바위 ✊ · 보 ✋ 중 하나를 골라 무대를 이겨보세요!',
+    badgeText: '5라운드 · 가위바위보',
+  },
+  {
+    id: 'hidden-picture',
+    number: 40,
+    category: 'party-fun',
+    title: '네온 숨은그림찾기!',
+    shortTitle: '네온 숨은그림찾기',
+    inputType: 'hidden-object',
+    icon: '🔍',
+    durationSec: 25,
+    totalItems: 10,
+    description: '그림 속에 교묘히 숨어 있는 목표 아이템을 찾아 휴대폰 그림의 해당 구역(1~9번)을 정확히 터치하세요!',
+    guide: '숨겨진 그림이 몇 번 구역에 있는지 눈을 크게 뜨고 터치하세요!',
+    badgeText: '10문제 · 숨은그림찾기',
   },
 ];
 

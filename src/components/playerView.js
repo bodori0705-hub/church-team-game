@@ -4,6 +4,7 @@ import { getQuestionItem } from '../data/questions.js';
 import { stageAudio } from '../services/audio.js';
 import { ShakeDetector } from '../services/motion.js';
 import { buildRoundKey, countActivePlayers } from '../services/syncEngine.js';
+import { renderHiddenPictureSvg } from '../utils/hiddenPictureSvg.js';
 import { seededShuffle } from './hostView.js';
 
 const PLAYER_ID_STORAGE_KEY = 'church_stage_player_id_v1';
@@ -579,6 +580,64 @@ export class PlayerController {
   _renderPlayingControls(game, roundIndex) {
     const q = getQuestionItem(game.id, roundIndex);
 
+    if (game.inputType === 'rps') {
+      const done = this.submittedAnswer !== null;
+      const hands = [
+        { val: '가위', icon: '✌️' },
+        { val: '바위', icon: '✊' },
+        { val: '보', icon: '✋' },
+      ];
+      return `
+        <div style="text-align:center;">
+          <span class="badge lime">${game.icon} ${game.shortTitle} (${roundIndex + 1}/${game.totalItems})</span>
+          <h2 style="margin:10px 0 4px;">${done ? `선택 완료: ${this.submittedAnswer}!` : '무대를 이겨라! 패를 고르세요'}</h2>
+          <p style="margin:0; font-size:0.86rem; color:var(--text-dim);">승 100점 · 무승부 50점 · 참여 10점</p>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin:auto 0;">
+          ${hands
+            .map(
+              (h) => `
+              <button class="team-pick-btn ${this.submittedAnswer === h.val ? 'active' : ''}" data-rps-hand="${h.val}" ${done ? 'disabled' : ''} style="min-height:138px; font-size:1.15rem;">
+                <span style="font-size:3rem;">${h.icon}</span>
+                <span>${h.val}</span>
+              </button>
+            `
+            )
+            .join('')}
+        </div>
+      `;
+    }
+
+    if (game.inputType === 'hidden-object' && q) {
+      const done = this.submittedAnswer !== null;
+      return `
+        <div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            <span class="badge gold">🔍 찾을 그림: ${q.targetName} (${q.targetEmoji})</span>
+            ${this._difficultyBadge(q)}
+          </div>
+          <p style="margin:8px 0 0; font-size:0.9rem; color:var(--text-muted);">
+            ${done ? `선택 완료: ${this.submittedAnswer}번 구역! 스크린에서 정답을 확인하세요.` : '아래 그림에서 숨어있는 구역(1~9번)을 직접 터치하세요! (1회 선택)'}
+          </p>
+        </div>
+
+        <div style="position:relative; width:100%; border-radius:16px; overflow:hidden;">
+          ${renderHiddenPictureSvg(q.sceneId, { showGridNumbers: true })}
+          <div style="position:absolute; inset:0; display:grid; grid-template-columns:repeat(3, 1fr); grid-template-rows:repeat(3, 1fr);">
+            ${Array.from({ length: 9 })
+              .map((_, i) => {
+                const cellNum = i + 1;
+                const isSel = this.submittedAnswer === cellNum;
+                return `<button data-hp-cell="${cellNum}" ${done ? 'disabled' : ''} aria-label="${cellNum}번 구역" style="border:1px solid rgba(255,255,255,0.12); background:${
+                  isSel ? 'rgba(163,230,53,0.28)' : 'transparent'
+                }; cursor:pointer;"></button>`;
+              })
+              .join('')}
+          </div>
+        </div>
+      `;
+    }
+
     if (['choice', 'emoji-choice', 'clue-choice', 'visual-pun', 'infographic', 'telepathy'].includes(game.inputType) && q) {
       const done = this.submittedAnswer !== null;
       return `
@@ -821,6 +880,19 @@ export class PlayerController {
         const idx = Number(btn.dataset.choiceIdx);
         const isCorrect = game.inputType === 'telepathy' ? true : q ? idx === q.answerIndex : false;
         this._submitSimpleChoice(idx, isCorrect);
+      });
+    });
+
+    this.rootEl.querySelectorAll('[data-rps-hand]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this._submitSimpleChoice(btn.dataset.rpsHand, true);
+      });
+    });
+
+    this.rootEl.querySelectorAll('[data-hp-cell]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cell = Number(btn.dataset.hpCell);
+        this._submitSimpleChoice(cell, q ? cell === q.targetCell : false);
       });
     });
 
