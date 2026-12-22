@@ -304,6 +304,8 @@ export function computeRoundTeamResults({ game, teams, players, answers, submiss
       detailText = `찾은 인원 ${correctCount} / ${participantCount}명 · 팀 평균 +${roundAvgScore}점`;
     } else if (game.inputType === 'speed-read') {
       detailText = `낭독 완주 ${correctCount}명 · 팀 평균 +${roundAvgScore}점`;
+    } else if (game.isSolo) {
+      detailText = `개인전 참여 ${participantCount}명 · 팀 평균 +${roundAvgScore}점`;
     }
 
     return {
@@ -320,6 +322,34 @@ export function computeRoundTeamResults({ game, teams, players, answers, submiss
 
   results.sort((a, b) => b.roundAvgScore - a.roundAvgScore);
   return results;
+}
+
+/**
+ * 개인전 아케이드 TOP 순위 계산 (개인정보 없이 기기 태그 + 소속팀 표시)
+ */
+export function computeSoloLeaderboard({ answers, players, teams }) {
+  const teamMap = {};
+  (teams || []).forEach((t) => {
+    teamMap[t.id] = t;
+  });
+
+  const rows = [];
+  Object.entries(answers || {}).forEach(([pid, sub]) => {
+    if (!sub) return;
+    const p = players?.[pid];
+    const team = teamMap[sub.teamId || p?.teamId];
+    const shortCode = pid.replace(/[^a-zA-Z0-9]/g, '').slice(-4).toUpperCase() || '0001';
+    rows.push({
+      playerId: pid,
+      shortTag: p?.isVirtual ? `성도 #${shortCode}` : `플레이어 #${shortCode}`,
+      teamName: team?.name || p?.teamName || '참가자',
+      color: team?.color || '#a855f7',
+      points: Number(sub.points || 0),
+    });
+  });
+
+  rows.sort((a, b) => b.points - a.points);
+  return rows;
 }
 
 /**

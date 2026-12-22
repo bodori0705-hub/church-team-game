@@ -2,17 +2,18 @@ import { QUESTIONS_PART_1 } from './questionsPart1.js';
 import { QUESTIONS_PART_2 } from './questionsPart2.js';
 import { QUESTIONS_PART_3 } from './questionsPart3.js';
 import { QUESTIONS_PART_4 } from './questionsPart4.js';
+import { QUESTIONS_PART_5 } from './questionsPart5.js';
 
 /**
- * 총 40종 게임 중 문제형/주제형 27종 × 각 10문항 = 270문항 통합 데이터
- * - 성경·일반 넌센스(#37·#38) 및 숨은그림찾기(#40) 각 10문항 포함
- * - 가위바위보 배틀(#39)은 5라운드 실시간 대결로 진행
+ * 총 55종 게임 중 문제형/주제형 35종 × 각 10문항 = 350문항 통합 데이터
+ * - 일반 청소년 게임(#41~#45) 5종 × 10문항 + 유초등학생(#46, #47, #49) 3종 × 10문항 포함
  */
 export const GAME_DATA = {
   ...QUESTIONS_PART_1,
   ...QUESTIONS_PART_2,
   ...QUESTIONS_PART_3,
   ...QUESTIONS_PART_4,
+  ...QUESTIONS_PART_5,
 };
 
 /**

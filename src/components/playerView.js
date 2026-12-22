@@ -70,6 +70,35 @@ export class PlayerController {
     this.arkAnimalIndex = 0;
     this.speedReadStep = 0;
 
+    // 개인전 아케이드 (#51~#55) 상태
+    this.clawX = 50;
+    this.clawTries = 0;
+    this.clawScore = 0;
+    this.clawDropping = false;
+    this.clawLastPrize = '';
+
+    this.hurdleScore = 0;
+    this.hurdleCleared = 0;
+    this.hurdlePos = 100;
+    this.hurdleJumpUntil = 0;
+    this.hurdleTrippedUntil = 0;
+    this.hurdleScoredCurrent = false;
+
+    this.moleScore = 0;
+    this.moleBoard = Array(9).fill('empty');
+
+    this.swState = 'idle'; // idle | running | stopped
+    this.swStartAt = 0;
+    this.swElapsed = 0;
+    this.swScore = 0;
+
+    this.memCards = [];
+    this.memMatched = new Set();
+    this.memFlipped = [];
+    this.memLocked = false;
+    this.memMoves = 0;
+    this.memScore = 0;
+
     this._shakeDetector = new ShakeDetector({
       threshold: 14,
       cooldownMs: 140,
@@ -160,6 +189,36 @@ export class PlayerController {
     this.slingThrown = false;
     this.arkAnimalIndex = 0;
     this.speedReadStep = 0;
+
+    this.clawX = 50;
+    this.clawTries = 0;
+    this.clawScore = 0;
+    this.clawDropping = false;
+    this.clawLastPrize = '';
+
+    this.hurdleScore = 0;
+    this.hurdleCleared = 0;
+    this.hurdlePos = 100;
+    this.hurdleJumpUntil = 0;
+    this.hurdleTrippedUntil = 0;
+    this.hurdleScoredCurrent = false;
+
+    this.moleScore = 0;
+    this.moleBoard = Array(9).fill('empty');
+
+    this.swState = 'idle';
+    this.swStartAt = 0;
+    this.swElapsed = 0;
+    this.swScore = 0;
+
+    const icons = ['🦁', '🚀', '🍕', '🎸', '🏆', '🌈'];
+    this.memCards = seededShuffle([...icons, ...icons], Date.now() % 997);
+    this.memMatched = new Set();
+    this.memFlipped = [];
+    this.memLocked = false;
+    this.memMoves = 0;
+    this.memScore = 0;
+
     this._stopPlayingInteractiveLoop();
     if (status === 'playing') {
       this._ensurePlayingInteractiveLoop(gameId);
@@ -213,6 +272,99 @@ export class PlayerController {
       spawn();
       this._reflexTimer = setInterval(spawn, 1150);
     }
+
+    if (game.inputType === 'claw-machine' && !this._animRaf) {
+      const start = performance.now();
+      const step = (now) => {
+        if (!this.state || this.state.status !== 'playing') return;
+        if (!this.clawDropping) {
+          const t = ((now - start) / 1000) * 1.9;
+          this.clawX = 50 + Math.sin(t) * 42;
+          const clawEl = this.rootEl.querySelector('#claw-head');
+          if (clawEl) clawEl.style.left = `${this.clawX}%`;
+        }
+        this._animRaf = requestAnimationFrame(step);
+      };
+      this._animRaf = requestAnimationFrame(step);
+    }
+
+    if (game.inputType === 'hurdle-run' && !this._animRaf) {
+      let lastTs = performance.now();
+      const step = (now) => {
+        if (!this.state || this.state.status !== 'playing') return;
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+        const tripped = now < this.hurdleTrippedUntil;
+        const speed = tripped ? 18 : 58 + Math.min(28, this.hurdleCleared * 3);
+        this.hurdlePos -= speed * dt;
+
+        const isJumping = now < this.hurdleJumpUntil;
+        if (this.hurdlePos <= 24 && this.hurdlePos >= 14 && !this.hurdleScoredCurrent) {
+          if (isJumping) {
+            this.hurdleScoredCurrent = true;
+            this.hurdleCleared += 1;
+            this.hurdleScore += 25;
+            stageAudio.playSuccess();
+            const scEl = this.rootEl.querySelector('#hurdle-score-badge');
+            if (scEl) scEl.textContent = `넘은 허들 ${this.hurdleCleared}개 · ${this.hurdleScore}점`;
+            this.sync.submitAnswer(this._getCurrentRoundKey(), this.playerId, {
+              teamId: this.selectedTeamId,
+              count: this.hurdleCleared,
+              points: this.hurdleScore,
+              isCorrect: true,
+            });
+          } else if (this.hurdlePos <= 18) {
+            this.hurdleScoredCurrent = true;
+            this.hurdleTrippedUntil = now + 450;
+            stageAudio.playWrong();
+          }
+        }
+        if (this.hurdlePos < -8) {
+          this.hurdlePos = 104;
+          this.hurdleScoredCurrent = false;
+        }
+
+        const runnerEl = this.rootEl.querySelector('#hurdle-runner');
+        const gateEl = this.rootEl.querySelector('#hurdle-gate');
+        if (runnerEl) {
+          runnerEl.style.bottom = isJumping ? '66px' : '12px';
+          runnerEl.textContent = tripped ? '😵' : '🏃‍♂️';
+        }
+        if (gateEl) gateEl.style.left = `${this.hurdlePos}%`;
+        this._animRaf = requestAnimationFrame(step);
+      };
+      this._animRaf = requestAnimationFrame(step);
+    }
+
+    if (game.inputType === 'whack-mole' && !this._reflexTimer) {
+      const spawnMoles = () => {
+        const next = Array(9).fill('empty');
+        const slots = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+        const pick = () => slots.splice(Math.floor(Math.random() * slots.length), 1)[0];
+        next[pick()] = Math.random() < 0.25 ? 'gold' : 'mole';
+        if (Math.random() < 0.7) next[pick()] = 'mole';
+        if (Math.random() < 0.65) next[pick()] = 'bomb';
+        this.moleBoard = next;
+        this._renderMoleCellsOnly();
+      };
+      spawnMoles();
+      this._reflexTimer = setInterval(spawnMoles, 920);
+    }
+
+    if (game.inputType === 'stopwatch' && !this._animRaf) {
+      const step = () => {
+        if (!this.state || this.state.status !== 'playing') return;
+        if (this.swState === 'running') {
+          const sec = (performance.now() - this.swStartAt) / 1000;
+          const swEl = this.rootEl.querySelector('#sw-readout');
+          if (swEl) {
+            swEl.textContent = sec >= 2.5 ? '?.?? 초 (마음속으로 세세요!)' : `${sec.toFixed(2)} 초`;
+          }
+        }
+        this._animRaf = requestAnimationFrame(step);
+      };
+      this._animRaf = requestAnimationFrame(step);
+    }
   }
 
   _stopPlayingInteractiveLoop() {
@@ -239,8 +391,9 @@ export class PlayerController {
     const cells = this.rootEl.querySelectorAll('.reflex-cell');
     if (!cells.length) return;
     const isRain = this.state?.currentGameId === 'elijah-rain';
-    const targetEmoji = isRain ? '💧' : '✨';
-    const decoyEmoji = isRain ? '🌵' : '🌑';
+    const isBalloon = this.state?.currentGameId === 'kids-balloon-pop';
+    const targetEmoji = isBalloon ? '🎈' : isRain ? '💧' : '✨';
+    const decoyEmoji = isBalloon ? '💣' : isRain ? '🌵' : '🌑';
     cells.forEach((cell, idx) => {
       cell.classList.remove('is-light', 'is-decoy');
       if (idx === this.reflexLightIdx) {
@@ -251,6 +404,27 @@ export class PlayerController {
         cell.textContent = decoyEmoji;
       } else {
         cell.textContent = '·';
+      }
+    });
+  }
+
+  _renderMoleCellsOnly() {
+    const cells = this.rootEl.querySelectorAll('.mole-cell');
+    if (!cells.length) return;
+    cells.forEach((cell, idx) => {
+      const kind = this.moleBoard[idx] || 'empty';
+      cell.classList.remove('is-light', 'is-decoy');
+      if (kind === 'gold') {
+        cell.classList.add('is-light');
+        cell.textContent = '👑';
+      } else if (kind === 'mole') {
+        cell.classList.add('is-light');
+        cell.textContent = '🐹';
+      } else if (kind === 'bomb') {
+        cell.classList.add('is-decoy');
+        cell.textContent = '💣';
+      } else {
+        cell.textContent = '🕳️';
       }
     });
   }
@@ -755,11 +929,12 @@ export class PlayerController {
       const isRush = game.inputType === 'tap-rush';
       const isBell = game.id === 'ring-the-bell';
       const isBread = game.id === 'bread-fish-share';
+      const isRocket = game.id === 'kids-hero-shake';
       return `
         <div style="text-align:center;">
           <span class="badge lime">${game.icon} ${game.shortTitle}</span>
           <h2 style="margin:10px 0 4px; font-size:1.2rem;">
-            ${isBread ? '떡과 물고기 버튼을 빠르게 연타하세요!' : isRush ? '동물 쌍 버튼을 빠르게 연타하세요!' : isBell ? '목표 30회에 맞춰 흔들고 멈추세요!' : '폰을 흔들거나 중앙 버튼을 연타하세요!'}
+            ${isRocket ? '로켓이 날아가도록 폰을 신나게 흔들거나 버튼을 누르세요!' : isBread ? '떡과 물고기 버튼을 빠르게 연타하세요!' : isRush ? '동물 쌍 버튼을 빠르게 연타하세요!' : isBell ? '목표 30회에 맞춰 흔들고 멈추세요!' : '폰을 흔들거나 중앙 버튼을 연타하세요!'}
           </h2>
           <div style="font-size:2.4rem; font-weight:900; color:var(--neon-lime); margin-top:6px;">
             <span id="player-shake-count">${this.shakeCount}</span>${isBell ? ' / 30회' : '회'}
@@ -802,16 +977,148 @@ export class PlayerController {
 
     if (game.inputType === 'reflex') {
       const isRain = game.id === 'elijah-rain';
+      const isBalloon = game.id === 'kids-balloon-pop';
       return `
         <div style="text-align:center;">
-          <span class="badge gold">${isRain ? '💧 빗방울(💧)만 터치하세요!' : '✨ 빛(✨)만 터치하세요!'}</span>
-          <p style="margin:6px 0 0; font-size:0.9rem; color:var(--text-dim);">${isRain ? '가시(🌵)를 누르면 감점됩니다.' : '어둠(🌑)을 누르면 감점됩니다.'}</p>
+          <span class="badge gold">${isBalloon ? '🎈 풍선(🎈)만 터뜨리세요!' : isRain ? '💧 빗방울(💧)만 터치하세요!' : '✨ 빛(✨)만 터치하세요!'}</span>
+          <p style="margin:6px 0 0; font-size:0.9rem; color:var(--text-dim);">${isBalloon ? '폭탄(💣)을 누르면 감점됩니다.' : isRain ? '가시(🌵)를 누르면 감점됩니다.' : '어둠(🌑)을 누르면 감점됩니다.'}</p>
           <div class="badge lime" id="player-reflex-score" style="margin-top:8px;">내 점수: ${this.reflexScore}점</div>
         </div>
 
         <div class="reflex-grid">
           ${Array.from({ length: 9 })
             .map((_, idx) => `<button class="reflex-cell" data-reflex-idx="${idx}">·</button>`)
+            .join('')}
+        </div>
+      `;
+    }
+
+    if (game.inputType === 'claw-machine') {
+      const prizes = [
+        { emoji: '🥾', name: '신발', pts: 15 },
+        { emoji: '🐰', name: '토끼', pts: 80 },
+        { emoji: '🎁', name: '미스터리', pts: 120 },
+        { emoji: '🦖', name: '공룡', pts: 90 },
+        { emoji: '🧸', name: '곰인형', pts: 100 },
+      ];
+      const done = this.clawTries >= 3;
+      return `
+        <div style="text-align:center;">
+          <span class="badge coral">🧸 개인전 인형뽑기 (${this.clawTries}/3회)</span>
+          <div class="badge lime" style="margin-top:6px;">내 누적 점수: ${this.clawScore}점</div>
+          ${this.clawLastPrize ? `<div style="margin-top:6px; font-weight:800; color:var(--neon-gold);">${this._esc(this.clawLastPrize)}</div>` : ''}
+        </div>
+
+        <div style="position:relative; height:165px; border-radius:16px; background:rgba(9,7,20,0.9); border:2px solid var(--neon-purple); overflow:hidden;">
+          <div style="position:absolute; top:10px; left:0; right:0; height:3px; background:rgba(255,255,255,0.2);"></div>
+          <div id="claw-head" style="position:absolute; top:10px; left:${this.clawX}%; transform:translateX(-50%); transition:top 0.25s ease; text-align:center;">
+            <div style="width:4px; height:${this.clawDropping ? 76 : 24}px; background:var(--neon-lime); margin:0 auto; transition:height 0.2s ease;"></div>
+            <div style="font-size:1.7rem; line-height:1;">🦾</div>
+          </div>
+          <div style="position:absolute; bottom:10px; left:8px; right:8px; display:grid; grid-template-columns:repeat(5, 1fr); text-align:center; gap:4px;">
+            ${prizes
+              .map(
+                (p) => `
+                <div style="padding:6px 2px; border-radius:10px; background:rgba(255,255,255,0.06);">
+                  <div style="font-size:1.65rem;">${p.emoji}</div>
+                  <div style="font-size:0.7rem; color:var(--neon-gold); font-weight:800;">${p.pts}점</div>
+                </div>
+              `
+              )
+              .join('')}
+          </div>
+        </div>
+
+        <button class="btn btn-coral btn-lg" id="btn-claw-drop" ${done || this.clawDropping ? 'disabled' : ''}>
+          ${done ? `3회 뽑기 완료! (${this.clawScore}점)` : '🕹️ 지금 집게 내리기!'}
+        </button>
+      `;
+    }
+
+    if (game.inputType === 'hurdle-run') {
+      return `
+        <div style="text-align:center;">
+          <span class="badge coral">🏃‍♂️ 개인전 허들 달리기</span>
+          <div id="hurdle-score-badge" class="badge lime" style="margin-top:6px;">넘은 허들 ${this.hurdleCleared}개 · ${this.hurdleScore}점</div>
+        </div>
+
+        <div style="position:relative; height:150px; border-radius:16px; background:linear-gradient(180deg, rgba(168,85,247,0.18), rgba(9,7,20,0.95)); border:2px solid var(--neon-lime); overflow:hidden;">
+          <div style="position:absolute; bottom:12px; left:0; right:0; height:3px; background:rgba(255,255,255,0.28);"></div>
+          <div id="hurdle-runner" style="position:absolute; left:18%; bottom:12px; font-size:2.4rem; transition:bottom 0.14s ease;">🏃‍♂️</div>
+          <div id="hurdle-gate" style="position:absolute; left:${this.hurdlePos}%; bottom:12px; font-size:2.1rem; transform:translateX(-50%);">🚧</div>
+        </div>
+
+        <button class="btn btn-lime btn-lg" id="btn-hurdle-jump" style="min-height:82px; font-size:1.3rem;">
+          🦘 점프! (허들 뛰어넘기)
+        </button>
+      `;
+    }
+
+    if (game.inputType === 'whack-mole') {
+      return `
+        <div style="text-align:center;">
+          <span class="badge coral">🐹 개인전 두더지 잡기!</span>
+          <p style="margin:6px 0 0; font-size:0.86rem; color:var(--text-dim);">🐹 +15점 · 👑 +35점 · 💣 -20점</p>
+          <div class="badge lime" id="player-mole-score" style="margin-top:6px;">내 점수: ${this.moleScore}점</div>
+        </div>
+        <div class="reflex-grid">
+          ${Array.from({ length: 9 })
+            .map((_, idx) => `<button class="reflex-cell mole-cell" data-mole-idx="${idx}">🕳️</button>`)
+            .join('')}
+        </div>
+      `;
+    }
+
+    if (game.inputType === 'stopwatch') {
+      return `
+        <div style="text-align:center;">
+          <span class="badge coral">⏱️ 개인전: 7.77초 딱 맞추기!</span>
+          <p style="margin:6px 0 0; font-size:0.88rem; color:var(--text-dim);">2.5초 후 숫자가 가려집니다. 마음속으로 세어 7.77초에 멈추세요!</p>
+        </div>
+
+        <div id="sw-readout" style="text-align:center; padding:26px 14px; border-radius:18px; background:rgba(9,7,20,0.88); border:2px solid var(--neon-gold); font-size:2rem; font-weight:900; color:var(--neon-lime);">
+          ${
+            this.swState === 'idle'
+              ? '0.00 초 (대기 중)'
+              : this.swState === 'stopped'
+              ? `${this.swElapsed.toFixed(2)} 초 (${this.swScore}점!)`
+              : '진행 중...'
+          }
+        </div>
+
+        ${
+          this.swState === 'idle'
+            ? `<button class="btn btn-lime btn-lg" id="btn-sw-start">▶️ 스톱워치 시작!</button>`
+            : this.swState === 'running'
+            ? `<button class="btn btn-coral btn-lg" id="btn-sw-stop" style="min-height:86px; font-size:1.35rem;">⏹️ 7.77초 멈춤!</button>`
+            : `<div class="badge gold" style="align-self:center; font-size:1rem;">목표 7.77초 · 오차 ${Math.abs(this.swElapsed - 7.77).toFixed(2)}초 · ${this.swScore}점 등록 완료!</div>`
+        }
+      `;
+    }
+
+    if (game.inputType === 'memory-match') {
+      const done = this.memMatched.size >= 6;
+      return `
+        <div style="text-align:center;">
+          <span class="badge coral">🃏 개인전 카드 짝 맞추기 (${this.memMatched.size}/6쌍)</span>
+          <div class="badge lime" style="margin-top:6px;">내 점수: ${this.memScore}점 (${this.memMoves}회 시도)</div>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px;">
+          ${this.memCards
+            .map((icon, idx) => {
+              const isOpen = this.memMatched.has(icon) || this.memFlipped.includes(idx);
+              return `
+                <button class="reflex-cell" data-mem-idx="${idx}" ${done || isOpen ? 'disabled' : ''} style="font-size:1.85rem; ${
+                this.memMatched.has(icon)
+                  ? 'border-color:var(--neon-lime); background:rgba(163,230,53,0.22);'
+                  : isOpen
+                  ? 'border-color:var(--neon-gold); background:rgba(251,191,36,0.2);'
+                  : ''
+              }">
+                  ${isOpen ? icon : '❓'}
+                </button>
+              `;
+            })
             .join('')}
         </div>
       `;
@@ -1029,15 +1336,158 @@ export class PlayerController {
       });
       this.render();
     });
+
+    this.rootEl.querySelector('#btn-claw-drop')?.addEventListener('click', () => {
+      if (this.clawDropping || this.clawTries >= 3) return;
+      this.clawDropping = true;
+      const prizes = [
+        { emoji: '🥾', name: '신발', pts: 15 },
+        { emoji: '🐰', name: '토끼', pts: 80 },
+        { emoji: '🎁', name: '미스터리 박스', pts: 120 },
+        { emoji: '🦖', name: '공룡', pts: 90 },
+        { emoji: '🧸', name: '곰인형', pts: 100 },
+      ];
+      const slotIdx = Math.min(4, Math.max(0, Math.floor((this.clawX / 100) * 5)));
+      const caught = prizes[slotIdx];
+      stageAudio.playTap();
+      this.render();
+
+      setTimeout(async () => {
+        this.clawDropping = false;
+        this.clawTries += 1;
+        this.clawScore += caught.pts;
+        this.clawLastPrize = `${caught.emoji} ${caught.name} 뽑기 성공! (+${caught.pts}점)`;
+        stageAudio.playSuccess();
+        await this.sync.submitAnswer(this._getCurrentRoundKey(), this.playerId, {
+          teamId: this.selectedTeamId,
+          count: this.clawTries,
+          points: this.clawScore,
+          isCorrect: true,
+        });
+        this.render();
+      }, 360);
+    });
+
+    this.rootEl.querySelector('#btn-hurdle-jump')?.addEventListener('click', () => {
+      const now = performance.now();
+      if (now < this.hurdleJumpUntil || now < this.hurdleTrippedUntil) return;
+      this.hurdleJumpUntil = now + 460;
+      stageAudio.playTap();
+    });
+
+    if (game.inputType === 'whack-mole') {
+      this._renderMoleCellsOnly();
+      this.rootEl.querySelectorAll('[data-mole-idx]').forEach((cell) => {
+        cell.addEventListener('click', async () => {
+          const idx = Number(cell.dataset.moleIdx);
+          const kind = this.moleBoard[idx];
+          if (!kind || kind === 'empty') return;
+          if (kind === 'gold') {
+            this.moleScore += 35;
+            stageAudio.playSuccess();
+          } else if (kind === 'mole') {
+            this.moleScore += 15;
+            stageAudio.playTap();
+          } else if (kind === 'bomb') {
+            this.moleScore = Math.max(0, this.moleScore - 20);
+            stageAudio.playWrong();
+          }
+          this.moleBoard[idx] = 'empty';
+          this._renderMoleCellsOnly();
+          const scEl = this.rootEl.querySelector('#player-mole-score');
+          if (scEl) scEl.textContent = `내 점수: ${this.moleScore}점`;
+          await this.sync.submitAnswer(this._getCurrentRoundKey(), this.playerId, {
+            teamId: this.selectedTeamId,
+            points: this.moleScore,
+            isCorrect: this.moleScore > 0,
+          });
+        });
+      });
+    }
+
+    this.rootEl.querySelector('#btn-sw-start')?.addEventListener('click', () => {
+      if (this.swState !== 'idle') return;
+      this.swState = 'running';
+      this.swStartAt = performance.now();
+      stageAudio.playTap();
+      this.render();
+    });
+
+    this.rootEl.querySelector('#btn-sw-stop')?.addEventListener('click', async () => {
+      if (this.swState !== 'running') return;
+      this.swElapsed = (performance.now() - this.swStartAt) / 1000;
+      this.swState = 'stopped';
+      const diff = Math.abs(this.swElapsed - 7.77);
+      this.swScore = Math.max(10, Math.round(120 - diff * 45));
+      stageAudio.playSuccess();
+      await this.sync.submitAnswer(this._getCurrentRoundKey(), this.playerId, {
+        teamId: this.selectedTeamId,
+        value: Math.round(this.swElapsed * 100),
+        points: this.swScore,
+        isCorrect: diff <= 1.0,
+      });
+      this.render();
+    });
+
+    this.rootEl.querySelectorAll('[data-mem-idx]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (this.memLocked) return;
+        const idx = Number(btn.dataset.memIdx);
+        const icon = this.memCards[idx];
+        if (this.memMatched.has(icon) || this.memFlipped.includes(idx)) return;
+        this.memFlipped.push(idx);
+        stageAudio.playTap();
+
+        if (this.memFlipped.length === 2) {
+          this.memMoves += 1;
+          const [a, b] = this.memFlipped;
+          if (this.memCards[a] === this.memCards[b]) {
+            this.memMatched.add(this.memCards[a]);
+            this.memFlipped = [];
+            const bonus = this.memMatched.size === 6 ? Math.max(10, 50 - this.memMoves * 2) : 0;
+            this.memScore = this.memMatched.size * 25 + bonus;
+            stageAudio.playSuccess();
+            await this.sync.submitAnswer(this._getCurrentRoundKey(), this.playerId, {
+              teamId: this.selectedTeamId,
+              count: this.memMatched.size,
+              points: this.memScore,
+              isCorrect: true,
+            });
+            this.render();
+          } else {
+            this.memLocked = true;
+            this.render();
+            setTimeout(() => {
+              this.memFlipped = [];
+              this.memLocked = false;
+              this.render();
+            }, 520);
+          }
+        } else {
+          this.render();
+        }
+      });
+    });
   }
 
   _renderPlayerRoundResult(myTeam) {
     const summary = this.state.lastRoundSummary;
     const myRow = summary?.results?.find((r) => r.teamId === myTeam?.id);
+    const soloRows = summary?.soloLeaderboard || null;
+    const mySoloIdx = soloRows ? soloRows.findIndex((s) => s.playerId === this.playerId) : -1;
+    const mySolo = mySoloIdx >= 0 ? soloRows[mySoloIdx] : null;
     return `
       <div style="text-align:center; margin:auto 0; display:flex; flex-direction:column; gap:14px;">
         <div style="font-size:3rem;">📊</div>
         <h2 style="margin:0;">라운드 집계 완료!</h2>
+        ${
+          mySolo
+            ? `<div class="neon-card gold-border" style="padding:14px;">
+                 <div style="font-size:1rem; font-weight:800; color:var(--neon-gold);">🏆 내 개인전 순위 (${this._esc(mySolo.shortTag)})</div>
+                 <div style="font-size:2.2rem; font-weight:900; color:var(--neon-lime);">${mySoloIdx + 1}위 · ${mySolo.points}점</div>
+               </div>`
+            : ''
+        }
         ${
           myRow
             ? `<div class="neon-card" style="padding:16px; border-color:${myTeam.color};">

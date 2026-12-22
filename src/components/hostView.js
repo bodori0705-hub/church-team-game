@@ -20,6 +20,7 @@ function formatTimerSeconds(sec) {
 import {
   TEAM_PALETTE,
   computeRoundTeamResults,
+  computeSoloLeaderboard,
   getSortedLeaderboard,
   getStageRpsHand,
   getTeamMemberCounts,
@@ -276,6 +277,14 @@ export class HostController {
 
     stageAudio.playSuccess();
 
+    const soloLeaderboard = game.isSolo
+      ? computeSoloLeaderboard({
+          answers: roundAnswers,
+          players: this.state.players,
+          teams: this.state.teams,
+        })
+      : null;
+
     await this.sync.patchRoom({
       status: 'result',
       teams: nextTeams,
@@ -284,6 +293,8 @@ export class HostController {
         gameTitle: game.title,
         roundIndex: this.state.roundIndex,
         results: roundResults,
+        soloLeaderboard: soloLeaderboard ? soloLeaderboard.slice(0, 10) : null,
+        soloTotalCount: soloLeaderboard ? soloLeaderboard.length : 0,
         computedAt: Date.now(),
       },
     });
@@ -468,9 +479,19 @@ export class HostController {
         } else if (game.inputType === 'shake-target') {
           const rings = Math.round(22 + Math.random() * 16);
           payload = { teamId: p.teamId, count: rings, points: rings, isCorrect: true };
-        } else if (['timing', 'reflex', 'charge-throw'].includes(game.inputType)) {
+        } else if (game.inputType === 'timing' || game.inputType === 'reflex' || game.inputType === 'charge-throw') {
           const pts = Math.round(45 + Math.random() * 55);
           payload = { teamId: p.teamId, points: pts, isCorrect: pts >= 60 };
+        } else if (game.inputType === 'claw-machine') {
+          payload = { teamId: p.teamId, points: Math.round(70 + Math.random() * 210), isCorrect: true };
+        } else if (game.inputType === 'hurdle-run') {
+          payload = { teamId: p.teamId, points: Math.round(60 + Math.random() * 180), isCorrect: true };
+        } else if (game.inputType === 'whack-mole') {
+          payload = { teamId: p.teamId, points: Math.round(50 + Math.random() * 170), isCorrect: true };
+        } else if (game.inputType === 'stopwatch') {
+          payload = { teamId: p.teamId, points: Math.round(40 + Math.random() * 80), isCorrect: true };
+        } else if (game.inputType === 'memory-match') {
+          payload = { teamId: p.teamId, points: Math.round(60 + Math.random() * 120), isCorrect: true };
         } else if (game.inputType === 'number-pick' && question) {
           const val = Math.max(
             1,
@@ -648,7 +669,7 @@ export class HostController {
         : GAMES.filter((g) => g.category === this.selectedCategory);
 
     const catTabs = [
-      { id: 'all', label: '전체 40종', color: 'purple' },
+      { id: 'all', label: '전체 55종', color: 'purple' },
       ...GAME_CATEGORIES,
     ]
       .map(
@@ -664,7 +685,15 @@ export class HostController {
           <button class="game-card ${isSel ? 'selected' : ''}" data-game-id="${g.id}">
             <div class="game-card-top">
               <span class="game-icon">${g.icon}</span>
-              <span class="badge ${g.category === 'emoji-quiz' ? 'gold' : g.category === 'motion-reflex' ? 'lime' : g.category === 'visual-pun' ? 'coral' : 'purple'}">
+              <span class="badge ${
+                ['emoji-quiz', 'kids-fun'].includes(g.category)
+                  ? 'gold'
+                  : ['motion-reflex', 'party-fun'].includes(g.category)
+                  ? 'lime'
+                  : ['visual-pun', 'solo-arcade'].includes(g.category)
+                  ? 'coral'
+                  : 'purple'
+              }">
                 #${g.number} · ${g.badgeText}
               </span>
             </div>
@@ -681,9 +710,9 @@ export class HostController {
       <section class="neon-card purple-border" style="padding:22px; display:flex; flex-direction:column; gap:16px;">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
           <div>
-            <h2 style="margin:0; font-size:1.45rem;">🎮 40종 게임 선택 스테이지</h2>
+            <h2 style="margin:0; font-size:1.45rem;">🎮 55종 게임 선택 스테이지</h2>
             <p style="margin:4px 0 0; font-size:0.86rem; color:var(--text-dim);">
-              성경 퀴즈·흔들기·이모티콘·그림연상·문제적 남자·팀빌딩·난독·넌센스·가위바위보·숨은그림찾기까지 총 40종!
+              성경·일반 청소년(5종)·유초등학생(5종)·개인전 아케이드(5종: 인형뽑기·허들·두더지·7.77초·카드짝)까지 총 55종!
             </p>
           </div>
           <div class="badge gold" style="font-size:0.92rem;">
@@ -795,8 +824,14 @@ export class HostController {
           ${q.options.map((opt, idx) => `<div class="stage-option"><span class="badge coral">${idx + 1}</span> ${opt}</div>`).join('')}
         </div>
       `;
-    } else if (game.id === 'emoji-people' || game.id === 'emoji-ccm') {
-      const label = game.id === 'emoji-people' ? '성경 인물 전용 퀴즈' : 'CCM 찬양 제목 전용 퀴즈';
+    } else if (game.inputType === 'emoji-choice' && q) {
+      const labelMap = {
+        'emoji-people': '성경 인물 전용 퀴즈',
+        'emoji-ccm': 'CCM 찬양 제목 전용 퀴즈',
+        'youth-flag-world': '세계 국기 & 수도 퀴즈',
+        'kids-count-fruits': '과일이 모두 몇 개일까요?',
+      };
+      const label = labelMap[game.id] || game.shortTitle;
       contentHtml = `
         <div class="badge gold" style="align-self:center;">${label}</div>
         <div class="stage-emoji-display">${q.emojis}</div>
@@ -858,6 +893,7 @@ export class HostController {
       `;
     } else {
       contentHtml = `
+        ${game.isSolo ? `<div class="badge coral" style="align-self:center;">🏆 개인전 아케이드 · 각자 스마트폰에서 직접 플레이하고 TOP 5 순위를 확인하세요!</div>` : ''}
         <h2 class="stage-prompt" style="text-align:center;">${game.icon} ${game.title}</h2>
         <p style="text-align:center; color:var(--text-muted); font-size:1.15rem; margin:0;">${game.guide}</p>
         ${this._renderLiveTeamBars(roundAnswers)}
@@ -969,6 +1005,30 @@ export class HostController {
       }
     }
 
+    const soloRows = summary?.soloLeaderboard || null;
+    const soloBox = soloRows && soloRows.length
+      ? `
+        <div class="neon-card gold-border" style="padding:18px 22px;">
+          <h3 style="margin:0 0 12px; font-size:1.15rem; color:var(--neon-gold);">🏆 이번 라운드 개인전 TOP 5 (총 ${summary.soloTotalCount || soloRows.length}명 참여)</h3>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px;">
+            ${soloRows
+              .slice(0, 5)
+              .map((s, idx) => {
+                const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}위`;
+                return `
+                  <div style="padding:12px 14px; border-radius:12px; background:rgba(255,255,255,0.05); border:1px solid ${s.color}88; display:flex; flex-direction:column; gap:4px;">
+                    <div style="font-weight:900; color:var(--neon-gold);">${medal} · ${this._esc(s.shortTag)}</div>
+                    <div style="font-size:0.84rem; color:var(--text-dim);">소속: ${this._esc(s.teamName)}</div>
+                    <div style="font-size:1.3rem; font-weight:900; color:var(--neon-lime);">${s.points}점</div>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        </div>
+      `
+      : '';
+
     return `
       <section class="neon-card purple-border" style="padding:24px; display:flex; flex-direction:column; gap:18px;">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
@@ -977,6 +1037,7 @@ export class HostController {
         </div>
 
         ${answerBox}
+        ${soloBox}
 
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:16px;">
           <div class="neon-card" style="padding:18px;">
@@ -1078,7 +1139,7 @@ export class HostController {
       <div class="host-control-bar">
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
           <button class="btn btn-ghost btn-sm" id="nav-lobby">대기실</button>
-          <button class="btn btn-ghost btn-sm" id="nav-games">40종 게임</button>
+          <button class="btn btn-ghost btn-sm" id="nav-games">55종 게임</button>
           <button class="btn btn-ghost btn-sm" id="nav-awards">최종 시상식</button>
         </div>
 
